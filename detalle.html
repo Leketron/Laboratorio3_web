@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalle - Dragonfilms</title>
+</head>
+<body>
+  <a href="index.html">← Volver</a>
+  <div id="pelicula">Cargando...</div>
+
+  <script>
+    const id = new URLSearchParams(location.search).get("id");
+
+    async function cargar() {
+      const resp = await fetch("/api/pelicula?id=" + id);
+      const p = await resp.json();
+
+      const trailer = p.videos.results.find(v => v.site === "YouTube" && v.type === "Trailer");
+
+      document.getElementById("pelicula").innerHTML = `
+        <h1>${p.title}</h1>
+        ${p.poster_path ? `<img src="https://image.tmdb.org/t/p/w342${p.poster_path}" alt="${p.title}">` : ""}
+        <p><b>Estreno:</b> ${p.release_date}</p>
+        <p><b>Género:</b> ${p.genres.map(g => g.name).join(", ")}</p>
+        <p><b>Puntaje TMDB:</b> ${p.vote_average.toFixed(1)}</p>
+        <p>${p.overview || "Sin descripción en español."}</p>
+        ${trailer
+          ? `<iframe width="560" height="315" src="https://www.youtube.com/embed/${trailer.key}" allowfullscreen></iframe>`
+          : "<p>No hay trailer disponible.</p>"}
+      `;
+    }
+    cargar();
+  </script>
+</body>
+</html>
