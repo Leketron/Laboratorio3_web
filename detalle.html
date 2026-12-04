@@ -33,6 +33,8 @@
     </form>
 
     <div id="lista-resenas"></div>
+    <h2 class="titulo">Reseñas de TMDB</h2>
+<div id="resenas-tmdb"></div>
   </main>
 
   <script>
@@ -74,6 +76,17 @@
           ? `<div class="trailer"><iframe src="https://www.youtube.com/embed/${esc(trailer.key)}" allowfullscreen></iframe></div>`
           : "<p class='datos'>No hay trailer disponible.</p>"}
       `;
+      const externas = (p.reviews?.results || []).slice(0, 3);
+document.getElementById("resenas-tmdb").innerHTML = externas.length
+  ? externas.map(r => `
+      <div class="resena">
+        <b>${esc(r.author)}</b>
+        ${r.author_details?.rating ? `<span class="estrellas">★ ${esc(r.author_details.rating)}/10</span>` : ""}
+        <p>${esc(r.content.length > 400 ? r.content.slice(0, 400) + "…" : r.content)}</p>
+        <small><a href="https://www.themoviedb.org/review/${esc(r.id)}" target="_blank" rel="noopener">Leer completa en TMDB</a></small>
+      </div>
+    `).join("")
+  : "<p class='datos'>Esta película todavía no tiene reseñas en TMDB.</p>";
     }
 
     async function cargarResenas() {
@@ -88,6 +101,7 @@
       cont.innerHTML = lista.map(r => `
         <div class="resena">
           <b>${esc(r.autor)}</b>
+          ${r.es_demo ? '<span class="etiqueta">Ejemplo</span>' : ""}
           <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
           <p>${esc(r.comentario)}</p>
           <small>${new Date(r.creado).toLocaleDateString("es-AR")}</small>
