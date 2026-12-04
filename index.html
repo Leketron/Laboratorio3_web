@@ -4,38 +4,64 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dragonfilms</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Dragonfilms</h1>
+  <header class="barra">
+    <a href="index.html" class="logo">DRAGONFILMS</a>
+    <div class="buscador">
+      <input id="busqueda" placeholder="Buscar una película...">
+      <button id="boton">Buscar</button>
+    </div>
+  </header>
 
-  <input id="busqueda" placeholder="Buscar una película...">
-  <button id="boton">Buscar</button>
-
-  <div id="resultados"></div>
+  <main>
+    <h2 class="titulo" id="titulo">Populares ahora</h2>
+    <div class="grilla" id="resultados"></div>
+  </main>
 
   <script>
     const input = document.getElementById("busqueda");
-    const boton = document.getElementById("boton");
     const resultados = document.getElementById("resultados");
 
-    async function buscar() {
-      const texto = input.value.trim();
-      if (!texto) return;
-
-      const resp = await fetch("/api/buscar?q=" + encodeURIComponent(texto));
-      const datos = await resp.json();
-
-      resultados.innerHTML = datos.results.map(p => `
-  <a href="detalle.html?id=${p.id}">
-    ${p.poster_path ? `<img src="https://image.tmdb.org/t/p/w185${p.poster_path}" alt="${p.title}">` : ""}
-    <h3>${p.title}</h3>
-    <p>Estreno: ${p.release_date}</p>
-  </a>
-`).join("");
+    function esc(t) {
+      return String(t).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
     }
 
-    boton.addEventListener("click", buscar);
+    function tarjetas(lista) {
+      if (!lista.length) return "<p>No se encontraron películas.</p>";
+      return lista.map(p => `
+        <a class="tarjeta" href="detalle.html?id=${p.id}">
+          ${p.poster_path
+            ? `<img src="https://image.tmdb.org/t/p/w342${p.poster_path}" alt="${esc(p.title)}">`
+            : `<div class="sin-poster">Sin póster</div>`}
+          <div class="info">
+            <h3>${esc(p.title)}</h3>
+            <p>${p.release_date ? p.release_date.slice(0, 4) : "Sin fecha"}</p>
+          </div>
+        </a>
+      `).join("");
+    }
+
+    async function mostrar(url, titulo) {
+      const resp = await fetch(url);
+      const datos = await resp.json();
+      document.getElementById("titulo").textContent = titulo;
+      resultados.innerHTML = tarjetas(datos.results || []);
+    }
+
+    function buscar() {
+      const texto = input.value.trim();
+      if (!texto) return;
+      mostrar("/api/buscar?q=" + encodeURIComponent(texto), `Resultados para "${texto}"`);
+    }
+
+    document.getElementById("boton").addEventListener("click", buscar);
     input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+
+    mostrar("/api/populares", "Populares ahora");
   </script>
 </body>
 </html>

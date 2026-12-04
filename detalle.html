@@ -4,35 +4,40 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Detalle - Dragonfilms</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <a href="index.html">← Volver</a>
-  <div id="pelicula">Cargando...</div>
+  <header class="barra">
+    <a href="index.html" class="logo">DRAGONFILMS</a>
+  </header>
 
-  <h2>Reseñas</h2>
+  <main>
+    <a class="volver" href="index.html">← Volver</a>
+    <div id="pelicula">Cargando...</div>
 
-  <form id="form-resena">
-    <input name="autor" placeholder="Tu nombre" maxlength="50" required>
-    <select name="puntaje">
-      <option value="5">5 ★★★★★</option>
-      <option value="4">4 ★★★★</option>
-      <option value="3">3 ★★★</option>
-      <option value="2">2 ★★</option>
-      <option value="1">1 ★</option>
-    </select>
-    <br>
-    <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
-    <br>
-    <button type="submit">Publicar reseña</button>
-    <p id="mensaje"></p>
-  </form>
+    <h2 class="titulo">Reseñas</h2>
+    <form id="form-resena" class="formulario">
+      <div class="fila">
+        <input name="autor" placeholder="Tu nombre" maxlength="50" required>
+        <select name="puntaje">
+          <option value="5">5 ★★★★★</option>
+          <option value="4">4 ★★★★</option>
+          <option value="3">3 ★★★</option>
+          <option value="2">2 ★★</option>
+          <option value="1">1 ★</option>
+        </select>
+      </div>
+      <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
+      <button type="submit">Publicar reseña</button>
+      <p id="mensaje"></p>
+    </form>
 
-  <div id="lista-resenas"></div>
+    <div id="lista-resenas"></div>
+  </main>
 
   <script>
     const id = new URLSearchParams(location.search).get("id");
 
-    // Evita que alguien meta código HTML/JS en un comentario
     function esc(t) {
       return String(t).replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -42,6 +47,7 @@
     async function cargarPelicula() {
       const resp = await fetch("/api/pelicula?id=" + id);
       const p = await resp.json();
+      document.title = p.title + " - Dragonfilms";
 
       const trailers = p.videos.results.filter(v => v.site === "YouTube" && v.type === "Trailer");
       const trailer =
@@ -50,15 +56,23 @@
         trailers[0];
 
       document.getElementById("pelicula").innerHTML = `
-        <h1>${p.title}</h1>
-        ${p.poster_path ? `<img src="https://image.tmdb.org/t/p/w342${p.poster_path}" alt="${p.title}">` : ""}
-        <p><b>Estreno:</b> ${p.release_date}</p>
-        <p><b>Género:</b> ${p.genres.map(g => g.name).join(", ")}</p>
-        <p><b>Puntaje TMDB:</b> ${p.vote_average.toFixed(1)}</p>
-        <p>${p.overview || "Sin descripción en español."}</p>
+        <div class="ficha">
+          ${p.poster_path
+            ? `<img src="https://image.tmdb.org/t/p/w500${p.poster_path}" alt="${esc(p.title)}">`
+            : `<div class="sin-poster">Sin póster</div>`}
+          <div>
+            <h1>${esc(p.title)}</h1>
+            <p class="datos">
+              <b>Estreno:</b> ${p.release_date || "Sin fecha"}<br>
+              <b>Género:</b> ${p.genres.map(g => esc(g.name)).join(", ")}
+            </p>
+            <p><span class="puntaje">★ ${p.vote_average.toFixed(1)}</span> <span class="datos">puntaje TMDB</span></p>
+            <p>${esc(p.overview || "Sin descripción en español.")}</p>
+          </div>
+        </div>
         ${trailer
-          ? `<iframe width="560" height="315" src="https://www.youtube.com/embed/${trailer.key}" allowfullscreen></iframe>`
-          : "<p>No hay trailer disponible.</p>"}
+          ? `<div class="trailer"><iframe src="https://www.youtube.com/embed/${esc(trailer.key)}" allowfullscreen></iframe></div>`
+          : "<p class='datos'>No hay trailer disponible.</p>"}
       `;
     }
 
@@ -68,12 +82,13 @@
       const cont = document.getElementById("lista-resenas");
 
       if (!Array.isArray(lista) || lista.length === 0) {
-        cont.innerHTML = "<p>Todavía no hay reseñas. ¡Sé el primero!</p>";
+        cont.innerHTML = "<p class='datos'>Todavía no hay reseñas. ¡Sé el primero!</p>";
         return;
       }
       cont.innerHTML = lista.map(r => `
-        <div>
-          <b>${esc(r.autor)}</b> — ${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}
+        <div class="resena">
+          <b>${esc(r.autor)}</b>
+          <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
           <p>${esc(r.comentario)}</p>
           <small>${new Date(r.creado).toLocaleDateString("es-AR")}</small>
         </div>
