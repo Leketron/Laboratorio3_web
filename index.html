@@ -2,10 +2,40 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dragonfilms</title>
 </head>
 <body>
   <h1>Dragonfilms</h1>
-  <p>Próximamente: reseñas de películas.</p>
+
+  <input id="busqueda" placeholder="Buscar una película...">
+  <button id="boton">Buscar</button>
+
+  <div id="resultados"></div>
+
+  <script>
+    const input = document.getElementById("busqueda");
+    const boton = document.getElementById("boton");
+    const resultados = document.getElementById("resultados");
+
+    async function buscar() {
+      const texto = input.value.trim();
+      if (!texto) return;
+
+      const resp = await fetch("/api/buscar?q=" + encodeURIComponent(texto));
+      const datos = await resp.json();
+
+      resultados.innerHTML = datos.results.map(p => `
+        <div>
+          <img src="https://image.tmdb.org/t/p/w185${p.poster_path}" alt="${p.title}">
+          <h3>${p.title}</h3>
+          <p>Estreno: ${p.release_date}</p>
+        </div>
+      `).join("");
+    }
+
+    boton.addEventListener("click", buscar);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+  </script>
 </body>
 </html>
