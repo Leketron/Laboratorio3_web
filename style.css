@@ -135,3 +135,9 @@ textarea { min-height: 90px; resize: vertical; }
   margin-left: 6px;
 }
 .resena a { color: var(--acento); }
+
+.nav-link { color: var(--suave); font-weight: 600; }
+.nav-link:hover { color: var(--texto); }
+.fav { background: transparent; border: 1px solid var(--borde); color: var(--texto); }
+.fav.activo { background: var(--acento); border-color: var(--acento); }
+.grilla > p { grid-column: 1 / -1; }

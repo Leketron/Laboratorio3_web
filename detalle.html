@@ -9,6 +9,7 @@
 <body>
   <header class="barra">
     <a href="index.html" class="logo">DRAGONFILMS</a>
+    <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
   </header>
 
   <main>
@@ -33,10 +34,12 @@
     </form>
 
     <div id="lista-resenas"></div>
+
     <h2 class="titulo">Reseñas de TMDB</h2>
-<div id="resenas-tmdb"></div>
+    <div id="resenas-tmdb"></div>
   </main>
 
+  <script src="app.js"></script>
   <script>
     const id = new URLSearchParams(location.search).get("id");
 
@@ -44,6 +47,44 @@
       return String(t).replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
+    }
+
+    async function iniciarFavorito(p) {
+      const btn = document.getElementById("btn-fav");
+      const usuario = usuarioId();
+      if (!btn) return;
+      if (!usuario) { btn.remove(); return; }
+
+      let esFav = false;
+      try {
+        const resp = await fetch("/api/favoritos?usuario=" + usuario);
+        const lista = await resp.json();
+        esFav = Array.isArray(lista) && lista.some(f => f.pelicula_id === p.id);
+      } catch (e) {}
+
+      function pintar() {
+        btn.textContent = esFav ? "♥ En favoritos" : "♡ Agregar a favoritos";
+        btn.classList.toggle("activo", esFav);
+      }
+      pintar();
+
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        const resp = esFav
+          ? await fetch(`/api/favoritos?usuario=${usuario}&id=${p.id}`, { method: "DELETE" })
+          : await fetch("/api/favoritos", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                usuario,
+                pelicula_id: p.id,
+                titulo: p.title,
+                poster_path: p.poster_path
+              })
+            });
+        if (resp.ok) { esFav = !esFav; pintar(); }
+        btn.disabled = false;
+      });
     }
 
     async function cargarPelicula() {
@@ -70,23 +111,27 @@
             </p>
             <p><span class="puntaje">★ ${p.vote_average.toFixed(1)}</span> <span class="datos">puntaje TMDB</span></p>
             <p>${esc(p.overview || "Sin descripción en español.")}</p>
+            <button id="btn-fav" class="fav">♡ Agregar a favoritos</button>
           </div>
         </div>
         ${trailer
           ? `<div class="trailer"><iframe src="https://www.youtube.com/embed/${esc(trailer.key)}" allowfullscreen></iframe></div>`
           : "<p class='datos'>No hay trailer disponible.</p>"}
       `;
+
       const externas = (p.reviews?.results || []).slice(0, 3);
-document.getElementById("resenas-tmdb").innerHTML = externas.length
-  ? externas.map(r => `
-      <div class="resena">
-        <b>${esc(r.author)}</b>
-        ${r.author_details?.rating ? `<span class="estrellas">★ ${esc(r.author_details.rating)}/10</span>` : ""}
-        <p>${esc(r.content.length > 400 ? r.content.slice(0, 400) + "…" : r.content)}</p>
-        <small><a href="https://www.themoviedb.org/review/${esc(r.id)}" target="_blank" rel="noopener">Leer completa en TMDB</a></small>
-      </div>
-    `).join("")
-  : "<p class='datos'>Esta película todavía no tiene reseñas en TMDB.</p>";
+      document.getElementById("resenas-tmdb").innerHTML = externas.length
+        ? externas.map(r => `
+            <div class="resena">
+              <b>${esc(r.author)}</b>
+              ${r.author_details?.rating ? `<span class="estrellas">★ ${esc(r.author_details.rating)}/10</span>` : ""}
+              <p>${esc(r.content.length > 400 ? r.content.slice(0, 400) + "…" : r.content)}</p>
+              <small><a href="https://www.themoviedb.org/review/${esc(r.id)}" target="_blank" rel="noopener">Leer completa en TMDB</a></small>
+            </div>
+          `).join("")
+        : "<p class='datos'>Esta película todavía no tiene reseñas en TMDB.</p>";
+
+      iniciarFavorito(p);
     }
 
     async function cargarResenas() {

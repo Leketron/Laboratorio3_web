@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis favoritos - Dragonfilms</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="barra">
+    <a href="index.html" class="logo">DRAGONFILMS</a>
+    <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+  </header>
+
+  <main>
+    <h2 class="titulo">Mis favoritos</h2>
+    <div class="grilla" id="lista"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    function esc(t) {
+      return String(t).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function cargar() {
+      const cont = document.getElementById("lista");
+      const usuario = usuarioId();
+      if (!usuario) {
+        cont.innerHTML = "<p class='datos'>Tu navegador bloquea el almacenamiento local, así que no se pueden usar favoritos.</p>";
+        return;
+      }
+      const resp = await fetch("/api/favoritos?usuario=" + usuario);
+      const lista = await resp.json();
+
+      if (!Array.isArray(lista) || lista.length === 0) {
+        cont.innerHTML = "<p class='datos'>Todavía no agregaste favoritos. Entrá a una película y tocá el corazón.</p>";
+        return;
+      }
+      cont.innerHTML = lista.map(f => `
+        <a class="tarjeta" href="detalle.html?id=${f.pelicula_id}">
+          ${f.poster_path
+            ? `<img src="https://image.tmdb.org/t/p/w342${f.poster_path}" alt="${esc(f.titulo)}">`
+            : `<div class="sin-poster">Sin póster</div>`}
+          <div class="info"><h3>${esc(f.titulo)}</h3></div>
+        </a>
+      `).join("");
+    }
+    cargar();
+  </script>
+</body>
+</html>
