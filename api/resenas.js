@@ -3,6 +3,7 @@ const headers = {
   apikey: process.env.SUPABASE_SECRET_KEY,
   "Content-Type": "application/json",
 };
+const UUID = /^[0-9a-f-]{36}$/i;
 
 module.exports = async (req, res) => {
   try {
@@ -17,7 +18,7 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === "POST") {
-      const { pelicula_id, autor, puntaje, comentario } = req.body || {};
+      const { pelicula_id, autor, puntaje, comentario, usuario } = req.body || {};
       const pid = Number(pelicula_id);
       const pun = Number(puntaje);
       if (
@@ -35,6 +36,7 @@ module.exports = async (req, res) => {
           autor: autor.trim(),
           puntaje: pun,
           comentario: comentario.trim(),
+          usuario: UUID.test(usuario || "") ? usuario : null,
         }),
       });
       if (!r.ok) return res.status(500).json({ error: "No se pudo guardar" });

@@ -9,7 +9,10 @@
 <body>
   <header class="barra">
     <a href="index.html" class="logo">DRAGONFILMS</a>
-    <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+    <nav class="menu">
+  <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+  <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+</nav>
   </header>
 
   <main>
@@ -166,7 +169,8 @@
           pelicula_id: id,
           autor: f.autor.value,
           puntaje: f.puntaje.value,
-          comentario: f.comentario.value
+          comentario: f.comentario.value,
+          usuario: usuarioId()
         })
       });
 

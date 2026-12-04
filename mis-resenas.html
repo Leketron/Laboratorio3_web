@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis reseñas - Dragonfilms</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="barra">
+    <a href="index.html" class="logo">DRAGONFILMS</a>
+    <nav class="menu">
+      <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+      <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2 class="titulo">Mis reseñas</h2>
+    <div id="lista"></div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    function esc(t) {
+      return String(t).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function cargar() {
+      const cont = document.getElementById("lista");
+      const usuario = usuarioId();
+      if (!usuario) {
+        cont.innerHTML = "<p class='datos'>Tu navegador bloquea el almacenamiento local, así que no se pueden mostrar tus reseñas.</p>";
+        return;
+      }
+      const resp = await fetch("/api/mis-resenas?usuario=" + usuario);
+      const lista = await resp.json();
+
+      if (!Array.isArray(lista) || lista.length === 0) {
+        cont.innerHTML = "<p class='datos'>Todavía no publicaste reseñas desde este navegador. Entrá a una película y escribí la primera.</p>";
+        return;
+      }
+      cont.innerHTML = lista.map(r => `
+        <div class="resena">
+          <h3><a href="detalle.html?id=${r.pelicula_id}">${esc(r.titulo)}</a></h3>
+          <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
+          <p>${esc(r.comentario)}</p>
+          <small>${esc(r.autor)} · ${new Date(r.creado).toLocaleDateString("es-AR")}</small>
+        </div>
+      `).join("");
+    }
+    cargar();
+  </script>
+</body>
+</html>
