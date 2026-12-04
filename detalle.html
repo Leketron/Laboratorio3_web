@@ -9,15 +9,42 @@
   <a href="index.html">← Volver</a>
   <div id="pelicula">Cargando...</div>
 
+  <h2>Reseñas</h2>
+
+  <form id="form-resena">
+    <input name="autor" placeholder="Tu nombre" maxlength="50" required>
+    <select name="puntaje">
+      <option value="5">5 ★★★★★</option>
+      <option value="4">4 ★★★★</option>
+      <option value="3">3 ★★★</option>
+      <option value="2">2 ★★</option>
+      <option value="1">1 ★</option>
+    </select>
+    <br>
+    <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
+    <br>
+    <button type="submit">Publicar reseña</button>
+    <p id="mensaje"></p>
+  </form>
+
+  <div id="lista-resenas"></div>
+
   <script>
     const id = new URLSearchParams(location.search).get("id");
 
-    async function cargar() {
+    // Evita que alguien meta código HTML/JS en un comentario
+    function esc(t) {
+      return String(t).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function cargarPelicula() {
       const resp = await fetch("/api/pelicula?id=" + id);
       const p = await resp.json();
 
       const trailers = p.videos.results.filter(v => v.site === "YouTube" && v.type === "Trailer");
-        const trailer =
+      const trailer =
         trailers.find(v => v.iso_639_1 === "es" && ["MX", "AR", "US"].includes(v.iso_3166_1)) ||
         trailers.find(v => v.iso_639_1 === "en") ||
         trailers[0];
@@ -34,7 +61,52 @@
           : "<p>No hay trailer disponible.</p>"}
       `;
     }
-    cargar();
+
+    async function cargarResenas() {
+      const resp = await fetch("/api/resenas?id=" + id);
+      const lista = await resp.json();
+      const cont = document.getElementById("lista-resenas");
+
+      if (!Array.isArray(lista) || lista.length === 0) {
+        cont.innerHTML = "<p>Todavía no hay reseñas. ¡Sé el primero!</p>";
+        return;
+      }
+      cont.innerHTML = lista.map(r => `
+        <div>
+          <b>${esc(r.autor)}</b> — ${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}
+          <p>${esc(r.comentario)}</p>
+          <small>${new Date(r.creado).toLocaleDateString("es-AR")}</small>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("form-resena").addEventListener("submit", async e => {
+      e.preventDefault();
+      const f = e.target;
+      const msg = document.getElementById("mensaje");
+
+      const resp = await fetch("/api/resenas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pelicula_id: id,
+          autor: f.autor.value,
+          puntaje: f.puntaje.value,
+          comentario: f.comentario.value
+        })
+      });
+
+      if (resp.ok) {
+        f.reset();
+        msg.textContent = "¡Reseña publicada!";
+        cargarResenas();
+      } else {
+        msg.textContent = "No se pudo guardar. Revisá los datos.";
+      }
+    });
+
+    cargarPelicula();
+    cargarResenas();
   </script>
 </body>
 </html>
