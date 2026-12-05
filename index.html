@@ -8,18 +8,25 @@
 </head>
 <body>
   <header class="barra">
-  <a href="index.html" class="logo">DRAGONFILMS</a>
-  <div class="buscador">
-    <input id="busqueda" placeholder="Buscar una película...">
-    <button id="boton">Buscar</button>
-  </div>
-  <nav class="menu">
-  <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
-  <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
-</nav>
-</header>
+    <a href="index.html" class="logo">DRAGONFILMS</a>
+    <div class="buscador">
+      <input id="busqueda" placeholder="Buscar una película...">
+      <button id="boton">Buscar</button>
+    </div>
+    <nav class="menu">
+      <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+      <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+    </nav>
+  </header>
 
   <main>
+    <div class="pestanas" id="pestanas">
+      <button class="pestana activa" data-tipo="populares">Populares</button>
+      <button class="pestana" data-tipo="estrenos">Próximos estrenos</button>
+      <button class="pestana" data-tipo="ranking">Favoritas de la comunidad</button>
+    </div>
+    <div class="generos" id="generos"></div>
+
     <h2 class="titulo" id="titulo">Populares ahora</h2>
     <div class="grilla" id="resultados"></div>
   </main>
@@ -27,6 +34,12 @@
   <script>
     const input = document.getElementById("busqueda");
     const resultados = document.getElementById("resultados");
+
+    const RUTAS = {
+      populares: { url: "/api/populares", titulo: "Populares ahora" },
+      estrenos: { url: "/api/listas?tipo=estrenos", titulo: "Próximos estrenos" },
+      ranking: { url: "/api/ranking", titulo: "Mejor valoradas por la comunidad" },
+    };
 
     function esc(t) {
       return String(t).replace(/[&<>"']/g, c => ({
@@ -43,29 +56,73 @@
             : `<div class="sin-poster">Sin póster</div>`}
           <div class="info">
             <h3>${esc(p.title)}</h3>
-            <p>${p.release_date ? p.release_date.slice(0, 4) : "Sin fecha"}</p>
+            <p>${p.promedio !== undefined
+              ? `★ ${esc(p.promedio)} · ${esc(p.cantidad)} reseña${p.cantidad == 1 ? "" : "s"}`
+              : (p.release_date ? p.release_date.slice(0, 4) : "Sin fecha")}</p>
           </div>
         </a>
       `).join("");
     }
 
     async function mostrar(url, titulo) {
-      const resp = await fetch(url);
-      const datos = await resp.json();
       document.getElementById("titulo").textContent = titulo;
-      resultados.innerHTML = tarjetas(datos.results || []);
+      resultados.innerHTML = "<p>Cargando...</p>";
+      try {
+        const resp = await fetch(url);
+        const datos = await resp.json();
+        const lista = Array.isArray(datos) ? datos : (datos.results || []);
+        resultados.innerHTML = tarjetas(lista);
+      } catch (e) {
+        resultados.innerHTML = "<p>No se pudo cargar la lista. Probá de nuevo.</p>";
+      }
+    }
+
+    function marcar(selector, elemento) {
+      document.querySelectorAll(selector).forEach(e => e.classList.remove("activa"));
+      if (elemento) elemento.classList.add("activa");
     }
 
     function buscar() {
       const texto = input.value.trim();
       if (!texto) return;
+      marcar(".pestana", null);
+      marcar(".chip", null);
       mostrar("/api/buscar?q=" + encodeURIComponent(texto), `Resultados para "${texto}"`);
     }
+
+    async function cargarGeneros() {
+      const cont = document.getElementById("generos");
+      try {
+        const resp = await fetch("/api/listas?tipo=generos");
+        const datos = await resp.json();
+        cont.innerHTML = (datos.genres || [])
+          .map(g => `<button class="chip" data-id="${g.id}">${esc(g.name)}</button>`)
+          .join("");
+      } catch (e) {}
+    }
+
+    document.getElementById("pestanas").addEventListener("click", e => {
+      const b = e.target.closest(".pestana");
+      if (!b) return;
+      marcar(".pestana", b);
+      marcar(".chip", null);
+      const r = RUTAS[b.dataset.tipo];
+      mostrar(r.url, r.titulo);
+    });
+
+    document.getElementById("generos").addEventListener("click", e => {
+      const c = e.target.closest(".chip");
+      if (!c) return;
+      marcar(".chip", c);
+      marcar(".pestana", null);
+      mostrar("/api/listas?tipo=genero&genero=" + c.dataset.id, "Género: " + c.textContent);
+    });
 
     document.getElementById("boton").addEventListener("click", buscar);
     input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 
-    mostrar("/api/populares", "Populares ahora");
+    mostrar(RUTAS.populares.url, RUTAS.populares.titulo);
+    cargarGeneros();
   </script>
 </body>
 </html>

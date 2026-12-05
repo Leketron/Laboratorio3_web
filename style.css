@@ -144,3 +144,19 @@ textarea { min-height: 90px; resize: vertical; }
 .menu { display: flex; gap: 20px; }
 .resena h3 { margin: 0 0 4px; font-size: 1.05rem; }
 .resena h3 a:hover { color: var(--acento); }
+
+.pestanas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.generos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 14px; }
+.pestana, .chip {
+  background: var(--tarjeta);
+  color: var(--suave);
+  border: 1px solid var(--borde);
+  border-radius: 20px;
+  padding: 8px 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.chip { padding: 5px 12px; font-size: 0.85rem; }
+.pestana:hover, .chip:hover { border-color: var(--acento); color: var(--texto); }
+.pestana.activa, .chip.activa { background: var(--acento); border-color: var(--acento); color: #fff; }
