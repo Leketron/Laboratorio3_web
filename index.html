@@ -29,6 +29,16 @@
 
     <h2 class="titulo" id="titulo">Populares ahora</h2>
     <div class="grilla" id="resultados"></div>
+
+    <div id="extras">
+      <h2 class="titulo" id="titulo-hoy">Un día como hoy</h2>
+      <div class="carril" id="hoy"></div>
+
+      <h2 class="titulo">Últimas reseñas de la comunidad</h2>
+      <div class="ultimas" id="ultimas"></div>
+
+      <div id="filas-genero"></div>
+    </div>
   </main>
 
   <script>
@@ -41,10 +51,26 @@
       ranking: { url: "/api/ranking", titulo: "Mejor valoradas por la comunidad" },
     };
 
+    // Géneros que se muestran como filas en el inicio (se pueden cambiar)
+    const FILAS_GENERO = [
+      { id: 28, nombre: "Acción" },
+      { id: 35, nombre: "Comedia" },
+      { id: 27, nombre: "Terror" },
+      { id: 16, nombre: "Animación" },
+    ];
+
+    const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",
+                   "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
     function esc(t) {
       return String(t).replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
+    }
+
+    async function cargarJson(url) {
+      const resp = await fetch(url);
+      return resp.json();
     }
 
     function tarjetas(lista) {
@@ -64,13 +90,15 @@
       `).join("");
     }
 
-    async function mostrar(url, titulo) {
+    // inicio = true: vista principal (muestra las secciones de abajo)
+    async function mostrar(url, titulo, inicio = false) {
       document.getElementById("titulo").textContent = titulo;
+      document.getElementById("extras").hidden = !inicio;
       resultados.innerHTML = "<p>Cargando...</p>";
       try {
-        const resp = await fetch(url);
-        const datos = await resp.json();
-        const lista = Array.isArray(datos) ? datos : (datos.results || []);
+        const datos = await cargarJson(url);
+        let lista = Array.isArray(datos) ? datos : (datos.results || []);
+        if (inicio) lista = lista.slice(0, 12);
         resultados.innerHTML = tarjetas(lista);
       } catch (e) {
         resultados.innerHTML = "<p>No se pudo cargar la lista. Probá de nuevo.</p>";
@@ -93,12 +121,68 @@
     async function cargarGeneros() {
       const cont = document.getElementById("generos");
       try {
-        const resp = await fetch("/api/listas?tipo=generos");
-        const datos = await resp.json();
+        const datos = await cargarJson("/api/listas?tipo=generos");
         cont.innerHTML = (datos.genres || [])
           .map(g => `<button class="chip" data-id="${g.id}">${esc(g.name)}</button>`)
           .join("");
       } catch (e) {}
+    }
+
+    async function cargarHoy() {
+      const cont = document.getElementById("hoy");
+      try {
+        const d = await cargarJson("/api/listas?tipo=hoy");
+        document.getElementById("titulo-hoy").textContent =
+          `Un día como hoy · ${d.dia} de ${MESES[d.mes - 1]}`;
+        cont.innerHTML = d.results && d.results.length
+          ? tarjetas(d.results)
+          : "<p class='datos'>No hay películas destacadas estrenadas un día como hoy.</p>";
+      } catch (e) {
+        cont.innerHTML = "";
+      }
+    }
+
+    async function cargarUltimas() {
+      const cont = document.getElementById("ultimas");
+      try {
+        const lista = await cargarJson("/api/ultimas");
+        if (!Array.isArray(lista) || lista.length === 0) {
+          cont.innerHTML = "<p class='datos'>Todavía no hay reseñas.</p>";
+          return;
+        }
+        cont.innerHTML = lista.map(r => `
+          <a class="mini" href="detalle.html?id=${r.pelicula_id}">
+            ${r.poster_path
+              ? `<img src="https://image.tmdb.org/t/p/w154${r.poster_path}" alt="">`
+              : `<div class="mini-sin"></div>`}
+            <div>
+              <b>${esc(r.titulo)}</b>
+              <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
+              ${r.es_demo ? '<span class="etiqueta">Ejemplo</span>' : ""}
+              <p>${esc(r.comentario.length > 110 ? r.comentario.slice(0, 110) + "…" : r.comentario)}</p>
+              <small>${esc(r.autor)} · ${new Date(r.creado).toLocaleDateString("es-AR")}</small>
+            </div>
+          </a>
+        `).join("");
+      } catch (e) {
+        cont.innerHTML = "";
+      }
+    }
+
+    async function cargarFilasGenero() {
+      const cont = document.getElementById("filas-genero");
+      const bloques = await Promise.all(FILAS_GENERO.map(async g => {
+        try {
+          const d = await cargarJson("/api/listas?tipo=genero&genero=" + g.id);
+          return `
+            <h2 class="titulo">Populares de ${esc(g.nombre)}</h2>
+            <div class="carril">${tarjetas((d.results || []).slice(0, 12))}</div>
+          `;
+        } catch (e) {
+          return "";
+        }
+      }));
+      cont.innerHTML = bloques.join("");
     }
 
     document.getElementById("pestanas").addEventListener("click", e => {
@@ -107,7 +191,7 @@
       marcar(".pestana", b);
       marcar(".chip", null);
       const r = RUTAS[b.dataset.tipo];
-      mostrar(r.url, r.titulo);
+      mostrar(r.url, r.titulo, b.dataset.tipo === "populares");
     });
 
     document.getElementById("generos").addEventListener("click", e => {
@@ -121,8 +205,11 @@
     document.getElementById("boton").addEventListener("click", buscar);
     input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 
-    mostrar(RUTAS.populares.url, RUTAS.populares.titulo);
+    mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true);
     cargarGeneros();
+    cargarHoy();
+    cargarUltimas();
+    cargarFilasGenero();
   </script>
 </body>
 </html>
