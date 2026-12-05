@@ -160,3 +160,6 @@ textarea { min-height: 90px; resize: vertical; }
 .chip { padding: 5px 12px; font-size: 0.85rem; }
 .pestana:hover, .chip:hover { border-color: var(--acento); color: var(--texto); }
 .pestana.activa, .chip.activa { background: var(--acento); border-color: var(--acento); color: #fff; }
+
+:root { color-scheme: dark; }
+.generos { scrollbar-width: thin; }

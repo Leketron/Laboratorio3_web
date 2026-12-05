@@ -1,5 +1,11 @@
 const TMDB = "https://api.themoviedb.org/3";
 
+// Fecha en formato AAAA-MM-DD, con hora de Argentina
+function fechaAR(dias = 0) {
+  const d = new Date(Date.now() + dias * 86400000);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Cordoba" }).format(d);
+}
+
 module.exports = async (req, res) => {
   try {
     const { tipo, genero } = req.query;
@@ -7,7 +13,7 @@ module.exports = async (req, res) => {
     let url;
 
     if (tipo === "estrenos") {
-      url = `${TMDB}/movie/upcoming?api_key=${key}&language=es-ES&region=AR&page=1`;
+      url = `${TMDB}/discover/movie?api_key=${key}&language=es-ES&sort_by=popularity.desc&with_release_type=2%7C3&primary_release_date.gte=${fechaAR(0)}&primary_release_date.lte=${fechaAR(180)}`;
     } else if (tipo === "generos") {
       url = `${TMDB}/genre/movie/list?api_key=${key}&language=es-ES`;
     } else if (tipo === "genero" && /^\d+$/.test(genero || "")) {
