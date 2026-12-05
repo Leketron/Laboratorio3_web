@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acerca de - Dragonfilms</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="barra">
+    <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
+    <nav class="menu">
+      <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+      <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+      <a href="acerca.html" class="nav-link">Acerca de</a>
+    </nav>
+  </header>
+
+  <main class="acerca">
+    <img src="logo-dragon-grande.webp" alt="Dragón con un limón, logo de Dragonfilms" class="emblema">
+    <h1>Acerca de Dragonfilms</h1>
+
+    <section class="bloque">
+      <h2>¿Qué es?</h2>
+      <p>Dragonfilms es un sitio de reseñas de películas. Permite buscar películas, ver su ficha con trailer, publicar reseñas con puntaje de 1 a 5, guardar favoritos y descubrir películas por género, próximos estrenos y estrenos de "un día como hoy".</p>
+      <p><b>Trabajo final de Laboratorio III</b>, Universidad Blas Pascal (UBP). <b>Autor:</b> Luciano Lucas.</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Funcionalidades</h2>
+      <ul>
+        <li><b>Buscador</b> y listas: populares, próximos estrenos y favoritas de la comunidad.</li>
+        <li><b>Filtro por género</b> y filas de populares por género.</li>
+        <li><b>Un día como hoy:</b> películas estrenadas en la fecha de hoy, en distintos años.</li>
+        <li><b>Ficha de película</b> con descripción, género, puntaje y trailer.</li>
+        <li><b>Reseñas propias</b> guardadas en base de datos, y reseñas de la comunidad de TMDB.</li>
+        <li><b>Favoritos</b> y <b>Mis reseñas</b>, asociados al navegador de cada persona.</li>
+        <li><b>Últimas reseñas</b> y ranking de películas según el promedio de la comunidad.</li>
+      </ul>
+    </section>
+
+    <section class="bloque">
+      <h2>Cómo funciona</h2>
+      <p>El navegador nunca habla directamente con TMDB ni con la base de datos. Pide los datos a funciones del servidor, que guardan las claves en secreto, validan lo que reciben y responden.</p>
+      <p><b>Navegador</b> (HTML, CSS y JavaScript) → <b>Funciones en Vercel</b> (carpeta <code>api</code>) → <b>TMDB</b> (datos de películas) y <b>Supabase</b> (PostgreSQL con las reseñas y favoritos).</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Tecnología</h2>
+      <ul>
+        <li><b>Front end:</b> HTML, CSS y JavaScript puro, sin frameworks. Diseño adaptable a celular.</li>
+        <li><b>Base de datos:</b> PostgreSQL en Supabase. Tablas <code>resenas</code> y <code>favoritos</code>, y una vista <code>ranking_peliculas</code> que calcula promedio y cantidad de reseñas.</li>
+        <li><b>Back end:</b> funciones serverless de Node.js en Vercel.</li>
+        <li><b>Hosting:</b> Vercel, con publicación automática desde GitHub en cada cambio.</li>
+        <li><b>Seguridad:</b> las claves se guardan como variables secretas, los datos se validan en el servidor y los textos se escapan para evitar inyección de código (XSS).</li>
+      </ul>
+    </section>
+
+    <section class="bloque">
+      <h2>Fuentes de datos y atribuciones</h2>
+      <p><b>The Movie Database (TMDB)</b> es la fuente de las películas: datos, pósters, reseñas y la referencia de los trailers.</p>
+      <p>Este producto usa la API de TMDB pero no está avalado ni certificado por TMDB. <i>(This product uses the TMDB API but is not endorsed or certified by TMDB.)</i></p>
+      <p><b>YouTube:</b> los trailers se muestran con el reproductor incrustado de YouTube.</p>
+      <p><b>Supabase</b> y <b>Vercel</b> aportan la base de datos y el hosting.</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Datos de ejemplo</h2>
+      <p>Algunas reseñas aparecen con la etiqueta <b>"Ejemplo"</b>: son datos de muestra cargados para la presentación del trabajo. Las reseñas sin etiqueta fueron publicadas desde la página.</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Limitaciones y mejoras futuras</h2>
+      <ul>
+        <li>No hay cuentas de usuario: favoritos y "Mis reseñas" se asocian a un identificador anónimo guardado en cada navegador. Una mejora sería usar Supabase Auth.</li>
+        <li>No hay control contra reseñas repetidas o spam.</li>
+        <li>Solo incluye películas (no series).</li>
+      </ul>
+    </section>
+
+    <section class="bloque">
+      <h2>Logo</h2>
+      <p>Ilustración inspirada en el tatuaje de dragón de Kiryu Kazuma (saga Like a Dragon / Yakuza, © SEGA), editada con IA, con un limón como guiño al nombre del sitio. Uso no comercial, con fines educativos.</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Código fuente</h2>
+      <p><a href="https://github.com/Leketron/Laboratorio3_web" target="_blank" rel="noopener">github.com/Leketron/Laboratorio3_web</a></p>
+    </section>
+  </main>
+</body>
+</html>
