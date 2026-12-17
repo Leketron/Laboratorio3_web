@@ -4,35 +4,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Detalle - Dragonfilms</title>
-  <link rel="icon" href="favicon.png" type="image/png"> 
+  <link rel="icon" href="favicon.png" type="image/png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="barra">
-  <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
-  <nav class="menu">
-    <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
-    <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
-    <a href="acerca.html" class="nav-link">Acerca de</a>
-  </nav>
-</header>
+    <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
+    <nav class="menu">
+      <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+      <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+      <a href="acerca.html" class="nav-link">Acerca de</a>
+    </nav>
+  </header>
 
   <main>
     <a class="volver" href="index.html">← Volver</a>
     <div id="pelicula">Cargando...</div>
 
     <form id="form-resena" class="formulario">
-  <select name="puntaje">
-    <option value="5">5 ★★★★★</option>
-    <option value="4">4 ★★★★</option>
-    <option value="3">3 ★★★</option>
-    <option value="2">2 ★★</option>
-    <option value="1">1 ★</option>
-  </select>
-  <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
-  <button type="submit">Publicar reseña</button>
-  <p id="mensaje"></p>
-</form>
+      <select name="puntaje">
+        <option value="5">5 ★★★★★</option>
+        <option value="4">4 ★★★★</option>
+        <option value="3">3 ★★★</option>
+        <option value="2">2 ★★</option>
+        <option value="1">1 ★</option>
+      </select>
+      <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
+      <button type="submit">Publicar reseña</button>
+      <p id="mensaje"></p>
+    </form>
 
     <div id="lista-resenas"></div>
 
@@ -45,22 +45,32 @@
     const id = new URLSearchParams(location.search).get("id");
 
     function esc(t) {
-      return String(t).replace(/[&<>"']/g, c => ({
+      return String(t ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
     }
 
-     async function iniciarFavorito(p) {
+    async function iniciarFavorito(p) {
       const btn = document.getElementById("btn-fav");
-      const usuario = usuarioId();
       if (!btn) return;
-      if (!usuario) { btn.remove(); return; }
+
+      const haySesion = typeof sesion === "function" ? Boolean(sesion()) : false;
+      if (!haySesion) {
+        btn.addEventListener("click", () => {
+          const volver = encodeURIComponent(location.pathname.slice(1) + location.search);
+          location.href = `login.html?volver=${volver}`;
+        });
+        btn.textContent = "♡ Iniciá sesión para guardar";
+        return;
+      }
 
       let esFav = false;
       try {
-        const resp = await fetch("/api/favoritos?usuario=" + usuario);
-        const lista = await resp.json();
-        esFav = Array.isArray(lista) && lista.some(f => f.pelicula_id === p.id);
+        const resp = await apiFetch("/api/favoritos");
+        if (resp.ok) {
+          const lista = await resp.json();
+          esFav = Array.isArray(lista) && lista.some(f => Number(f.pelicula_id) === Number(p.id));
+        }
       } catch (e) {}
 
       function pintar() {
@@ -71,121 +81,145 @@
 
       btn.addEventListener("click", async () => {
         btn.disabled = true;
-        const resp = esFav
-          ? await fetch(`/api/favoritos?usuario=${usuario}&id=${p.id}`, { method: "DELETE" })
-          : await fetch("/api/favoritos", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                usuario,
-                pelicula_id: p.id,
-                titulo: p.title,
-                poster_path: p.poster_path
-              })
-            });
-        if (resp.ok) { esFav = !esFav; pintar(); }
+        try {
+          const resp = esFav
+            ? await apiFetch(`/api/favoritos?id=${encodeURIComponent(p.id)}`, { method: "DELETE" })
+            : await apiFetch("/api/favoritos", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  pelicula_id: p.id,
+                  titulo: p.title,
+                  poster_path: p.poster_path
+                })
+              });
+
+          if (resp.ok) {
+            esFav = !esFav;
+            pintar();
+          } else if (resp.status === 401) {
+            const volver = encodeURIComponent(location.pathname.slice(1) + location.search);
+            location.href = `login.html?volver=${volver}`;
+          }
+        } catch (e) {}
         btn.disabled = false;
       });
     }
 
     async function cargarPelicula() {
-      const resp = await fetch("/api/pelicula?id=" + id);
-      const p = await resp.json();
-      document.title = p.title + " - Dragonfilms";
+      const cont = document.getElementById("pelicula");
+      if (!id) {
+        cont.innerHTML = "<p class='datos'>Película no especificada.</p>";
+        return;
+      }
 
-      const trailers = p.videos.results.filter(v => v.site === "YouTube" && v.type === "Trailer");
-      const trailer =
-        trailers.find(v => v.iso_639_1 === "es" && ["MX", "AR", "US"].includes(v.iso_3166_1)) ||
-        trailers.find(v => v.iso_639_1 === "en") ||
-        trailers[0];
+      try {
+        const resp = await fetch("/api/pelicula?id=" + encodeURIComponent(id));
+        if (!resp.ok) throw new Error("Error al cargar película");
+        const p = await resp.json();
+        document.title = `${esc(p.title)} - Dragonfilms`;
 
-      document.getElementById("pelicula").innerHTML = `
-        <div class="ficha">
-          ${p.poster_path
-            ? `<img src="https://image.tmdb.org/t/p/w500${p.poster_path}" alt="${esc(p.title)}">`
-            : `<div class="sin-poster">Sin póster</div>`}
-          <div>
-            <h1>${esc(p.title)}</h1>
-            <p class="datos">
-              <b>Estreno:</b> ${p.release_date || "Sin fecha"}<br>
-              <b>Género:</b> ${p.genres.map(g => esc(g.name)).join(", ")}
-            </p>
-            <p><span class="puntaje">★ ${p.vote_average.toFixed(1)}</span> <span class="datos">puntaje TMDB</span></p>
-            <p>${esc(p.overview || "Sin descripción en español.")}</p>
-            <button id="btn-fav" class="fav">♡ Agregar a favoritos</button>
-          </div>
-        </div>
-        ${trailer
-          ? `<div class="trailer"><iframe src="https://www.youtube.com/embed/${esc(trailer.key)}" allowfullscreen></iframe></div>`
-          : "<p class='datos'>No hay trailer disponible.</p>"}
-      `;
+        const trailers = (p.videos?.results || []).filter(v => v.site === "YouTube" && v.type === "Trailer");
+        const trailer =
+          trailers.find(v => v.iso_639_1 === "es" && ["MX", "AR", "US"].includes(v.iso_3166_1)) ||
+          trailers.find(v => v.iso_639_1 === "en") ||
+          trailers[0];
 
-      const externas = (p.reviews?.results || []).slice(0, 3);
-      document.getElementById("resenas-tmdb").innerHTML = externas.length
-        ? externas.map(r => `
-            <div class="resena">
-              <b>${esc(r.author)}</b>
-              ${r.author_details?.rating ? `<span class="estrellas">★ ${esc(r.author_details.rating)}/10</span>` : ""}
-              <p>${esc(r.content.length > 400 ? r.content.slice(0, 400) + "…" : r.content)}</p>
-              <small><a href="https://www.themoviedb.org/review/${esc(r.id)}" target="_blank" rel="noopener">Leer completa en TMDB</a></small>
+        cont.innerHTML = `
+          <div class="ficha">
+            ${p.poster_path
+              ? `<img src="https://image.tmdb.org/t/p/w500${esc(p.poster_path)}" alt="${esc(p.title)}">`
+              : `<div class="sin-poster">Sin póster</div>`}
+            <div>
+              <h1>${esc(p.title)}</h1>
+              <p class="datos">
+                <b>Estreno:</b> ${esc(p.release_date || "Sin fecha")}<br>
+                <b>Género:</b> ${(p.genres || []).map(g => esc(g.name)).join(", ")}
+              </p>
+              <p><span class="puntaje">★ ${esc(Number(p.vote_average || 0).toFixed(1))}</span> <span class="datos">puntaje TMDB</span></p>
+              <p>${esc(p.overview || "Sin descripción en español.")}</p>
+              <button type="button" id="btn-fav" class="fav">♡ Agregar a favoritos</button>
             </div>
-          `).join("")
-        : "<p class='datos'>Esta película todavía no tiene reseñas en TMDB.</p>";
+          </div>
+          ${trailer
+            ? `<div class="trailer"><iframe src="https://www.youtube.com/embed/${esc(trailer.key)}" allowfullscreen></iframe></div>`
+            : "<p class='datos'>No hay trailer disponible.</p>"}
+        `;
 
-      iniciarFavorito(p);
+        const externas = (p.reviews?.results || []).slice(0, 3);
+        document.getElementById("resenas-tmdb").innerHTML = externas.length
+          ? externas.map(r => `
+              <div class="resena">
+                <b>${esc(r.author)}</b>
+                ${r.author_details?.rating ? `<span class="estrellas">★ ${esc(r.author_details.rating)}/10</span>` : ""}
+                <p>${esc(r.content.length > 400 ? r.content.slice(0, 400) + "…" : r.content)}</p>
+                <small><a href="https://www.themoviedb.org/review/${esc(r.id)}" target="_blank" rel="noopener">Leer completa en TMDB</a></small>
+              </div>
+            `).join("")
+          : "<p class='datos'>Esta película todavía no tiene reseñas en TMDB.</p>";
+
+        iniciarFavorito(p);
+      } catch (e) {
+        cont.innerHTML = "<p class='datos'>No se pudo cargar la información de la película.</p>";
+      }
     }
 
     async function cargarResenas() {
-      const resp = await fetch("/api/resenas?id=" + id);
-      const lista = await resp.json();
       const cont = document.getElementById("lista-resenas");
+      if (!id) return;
 
-      if (!Array.isArray(lista) || lista.length === 0) {
-        cont.innerHTML = "<p class='datos'>Todavía no hay reseñas. ¡Sé el primero!</p>";
-        return;
+      try {
+        const resp = await fetch("/api/resenas?id=" + encodeURIComponent(id));
+        const lista = await resp.json();
+
+        if (!Array.isArray(lista) || lista.length === 0) {
+          cont.innerHTML = "<p class='datos'>Todavía no hay reseñas. ¡Sé el primero!</p>";
+          return;
+        }
+        cont.innerHTML = lista.map(r => `
+          <div class="resena">
+            <b>${esc(r.autor)}</b>
+            ${r.es_demo ? '<span class="etiqueta">Ejemplo</span>' : ""}
+            <span class="estrellas">${"★".repeat(Number(r.puntaje) || 0)}${"☆".repeat(5 - (Number(r.puntaje) || 0))}</span>
+            <p>${esc(r.comentario)}</p>
+            <small>${esc(new Date(r.creado).toLocaleDateString("es-AR"))}</small>
+          </div>
+        `).join("");
+      } catch (e) {
+        cont.innerHTML = "<p class='datos'>No se pudieron cargar las reseñas.</p>";
       }
-      cont.innerHTML = lista.map(r => `
-        <div class="resena">
-          <b>${esc(r.autor)}</b>
-          ${r.es_demo ? '<span class="etiqueta">Ejemplo</span>' : ""}
-          <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
-          <p>${esc(r.comentario)}</p>
-          <small>${new Date(r.creado).toLocaleDateString("es-AR")}</small>
-        </div>
-      `).join("");
     }
 
     document.getElementById("form-resena").addEventListener("submit", async e => {
-  e.preventDefault();
-  const f = e.target;
-  const msg = document.getElementById("mensaje");
+      e.preventDefault();
+      const f = e.target;
+      const msg = document.getElementById("mensaje");
 
-  const resp = await apiFetch("/api/resenas", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      pelicula_id: id,
-      puntaje: f.puntaje.value,
-      comentario: f.comentario.value
-    })
-  });
+      const resp = await apiFetch("/api/resenas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pelicula_id: id,
+          puntaje: f.puntaje.value,
+          comentario: f.comentario.value
+        })
+      });
 
-  if (resp.ok) {
-    f.reset();
-    msg.textContent = "¡Reseña publicada!";
-    cargarResenas();
-  } else if (resp.status === 401) {
-    msg.textContent = "Tu sesión venció. Volvé a ingresar.";
-  } else {
-    msg.textContent = "No se pudo guardar. Revisá los datos.";
-  }
-});
+      if (resp.ok) {
+        f.reset();
+        msg.textContent = "¡Reseña publicada!";
+        cargarResenas();
+      } else if (resp.status === 401) {
+        msg.textContent = "Tu sesión venció. Volvé a ingresar.";
+      } else {
+        msg.textContent = "No se pudo guardar. Revisá los datos.";
+      }
+    });
 
-// Sin sesión, el formulario se reemplaza por un aviso
-if (!sesion()) {
-  document.getElementById("form-resena").innerHTML =
-    `<p class="datos">Para escribir una reseña tenés que <a href="login.html?volver=${encodeURIComponent(location.pathname.slice(1) + location.search)}">iniciar sesión</a>.</p>`;
-}
+    if (typeof sesion === "function" && !sesion()) {
+      document.getElementById("form-resena").innerHTML =
+        `<p class="datos">Para escribir una reseña tenés que <a href="login.html?volver=${encodeURIComponent(location.pathname.slice(1) + location.search)}">iniciar sesión</a>.</p>`;
+    }
 
     cargarPelicula();
     cargarResenas();
