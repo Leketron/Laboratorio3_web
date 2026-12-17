@@ -42,6 +42,37 @@
       align-items: center;
       margin: 10px 0 14px;
     }
+    .pie-pagina {
+      margin-top: 48px;
+      padding: 20px 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+    .pie-izq a {
+      text-decoration: underline;
+    }
+    .pie-tmdb {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 440px;
+    }
+    .pie-tmdb-badge {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #90cea1 0%, #01b4e4 100%);
+      color: #032541;
+      white-space: nowrap;
+    }
   </style>
 </head>
 <body>
@@ -126,10 +157,21 @@
     </div>
   </main>
 
+  <footer class="pie-pagina">
+    <div class="pie-izq">
+      © 2026 · Luciano Lucas · Laboratorio 3 (UBP) · <a href="acerca.html">Acerca de</a>
+    </div>
+    <div class="pie-tmdb">
+      <span class="pie-tmdb-badge">TMDB</span>
+      <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+    </div>
+  </footer>
+
   <script src="app.js"></script>
 
   <script>
     const input = document.getElementById("busqueda");
+    const bienvenida = document.getElementById("bienvenida");
     const barraRapidaActor = document.getElementById("barra-rapida-actor");
     const inputActorRapido = document.getElementById("filtro-actor-rapido");
     const filtrosBar = document.getElementById("filtros-bar");
@@ -194,6 +236,7 @@
 
     async function mostrar(url, titulo, inicio = false, esBusqueda = false, generoFiltro = "") {
       document.getElementById("titulo").textContent = titulo;
+      bienvenida.style.display = inicio ? "block" : "none";
       document.getElementById("extras").hidden = !inicio;
       navCatalogo.hidden = esBusqueda;
       setVisibilidadFiltros(esBusqueda, false);
@@ -312,74 +355,3 @@
       try {
         const lista = await cargarJson("/api/ultimas");
         if (!Array.isArray(lista) || lista.length === 0) {
-          cont.innerHTML = "<p class='datos'>Todavía no hay reseñas.</p>";
-          return;
-        }
-        cont.innerHTML = lista.map(r => `
-          <a class="mini" href="detalle.html?id=${encodeURIComponent(r.pelicula_id)}">
-            ${r.poster_path
-              ? `<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">`
-              : `<div class="mini-sin"></div>`}
-            <div>
-              <b>${esc(r.titulo)}</b>
-              <span class="estrellas">${"★".repeat(Number(r.puntaje) || 0)}${"☆".repeat(5 - (Number(r.puntaje) || 0))}</span>
-              ${r.es_demo ? '<span class="etiqueta">Ejemplo</span>' : ""}
-              <p>${esc(r.comentario.length > 110 ? r.comentario.slice(0, 110) + "…" : r.comentario)}</p>
-              <small>${esc(r.autor)} · ${esc(new Date(r.creado).toLocaleDateString("es-AR"))}</small>
-            </div>
-          </a>
-        `).join("");
-      } catch (e) {
-        cont.innerHTML = "";
-      }
-    }
-
-    async function cargarFilasGenero() {
-      const cont = document.getElementById("filas-genero");
-      const bloques = await Promise.all(FILAS_GENERO.map(async g => {
-        try {
-          const d = await cargarJson("/api/listas?tipo=genero&genero=" + encodeURIComponent(g.id));
-          return `
-            <h2 class="titulo">Populares de ${esc(g.nombre)}</h2>
-            <div class="carril">${tarjetas((d.results || []).slice(0, 12))}</div>
-          `;
-        } catch (e) {
-          return "";
-        }
-      }));
-      cont.innerHTML = bloques.join("");
-    }
-
-    document.getElementById("pestanas").addEventListener("click", e => {
-      const b = e.target.closest(".pestana");
-      if (!b) return;
-      marcar(".pestana", b);
-      marcar(".chip", null);
-      const r = RUTAS[b.dataset.tipo];
-      mostrar(r.url, r.titulo, b.dataset.tipo === "populares", false, "");
-    });
-
-    document.getElementById("generos").addEventListener("click", e => {
-      const c = e.target.closest(".chip");
-      if (!c) return;
-      marcar(".chip", c);
-      marcar(".pestana", null);
-      mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent, false, false, "");
-    });
-
-    document.getElementById("boton").addEventListener("click", () => buscar(false));
-    document.getElementById("btn-buscar-actor").addEventListener("click", () => buscar(true));
-    document.getElementById("btn-filtrar").addEventListener("click", () => buscar(false));
-    document.getElementById("btn-limpiar").addEventListener("click", limpiarFiltros);
-    input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(false); });
-    inputActorRapido.addEventListener("keydown", e => { if (e.key === "Enter") buscar(true); });
-    inputActor.addEventListener("keydown", e => { if (e.key === "Enter") buscar(false); });
-
-    mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false, "");
-    cargarGeneros();
-    cargarHoy();
-    cargarUltimas();
-    cargarFilasGenero();
-  </script>
-</body>
-</html>
