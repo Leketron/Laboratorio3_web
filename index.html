@@ -214,11 +214,15 @@
 
     async function cargarJson(url) {
       const resp = await fetch(url);
-      return resp.json();
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data?.error || data?.status_message || `HTTP ${resp.status}`);
+      }
+      return data;
     }
 
     function tarjetas(lista) {
-      if (!lista.length) return "<p>No se encontraron películas.</p>";
+      if (!Array.isArray(lista) || !lista.length) return "<p>No se encontraron películas.</p>";
       return lista.map(p => `
         <a class="tarjeta" href="detalle.html?id=${encodeURIComponent(p.id)}">
           ${p.poster_path
@@ -326,7 +330,7 @@
       const cont = document.getElementById("generos");
       try {
         const datos = await cargarJson("/api/listas?tipo=generos");
-        const generos = datos.genres || [];
+        const generos = Array.isArray(datos.genres) ? datos.genres : [];
         cont.innerHTML = generos
           .map(g => `<button class="chip" type="button" data-id="${esc(g.id)}">${esc(g.name)}</button>`)
           .join("");
@@ -341,12 +345,12 @@
       try {
         const d = await cargarJson("/api/listas?tipo=hoy");
         document.getElementById("titulo-hoy").textContent =
-          `Un día como hoy · ${esc(d.dia)} de ${esc(MESES[d.mes - 1] || "")}`;
-        cont.innerHTML = d.results && d.results.length
+          `Un día como hoy · ${esc(d.dia || "")} de ${esc(MESES[(d.mes || 1) - 1] || "")}`;
+        cont.innerHTML = Array.isArray(d.results) && d.results.length
           ? tarjetas(d.results)
           : "<p class='datos'>No hay películas destacadas estrenadas un día como hoy.</p>";
       } catch (e) {
-        cont.innerHTML = "";
+        cont.innerHTML = "<p class='datos'>No se pudo cargar la sección de hoy.</p>";
       }
     }
 
@@ -355,3 +359,74 @@
       try {
         const lista = await cargarJson("/api/ultimas");
         if (!Array.isArray(lista) || lista.length === 0) {
+          cont.innerHTML = "<p class='datos'>Todavía no hay reseñas.</p>";
+          return;
+        }
+        cont.innerHTML = lista.map(r => `
+          <a class="mini" href="detalle.html?id=${encodeURIComponent(r.pelicula_id)}">
+            ${r.poster_path
+              ? `<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">`
+              : `<div class="mini-sin"></div>`}
+            <div>
+              <b>${esc(r.titulo)}</b>
+              <span class="estrellas">${"★".repeat(Number(r.puntaje) || 0)}${"☆".repeat(5 - (Number(r.puntaje) || 0))}</span>
+              ${r.es_demo ? '<span class="etiqueta">Ejemplo</span>' : ""}
+              <p>${esc(String(r.comentario || "").length > 110 ? String(r.comentario).slice(0, 110) + "…" : (r.comentario || ""))}</p>
+              <small>${esc(r.autor || "Usuario")} · ${esc(r.creado ? new Date(r.creado).toLocaleDateString("es-AR") : "")}</small>
+            </div>
+          </a>
+        `).join("");
+      } catch (e) {
+        cont.innerHTML = "<p class='datos'>No se pudieron cargar las últimas reseñas.</p>";
+      }
+    }
+
+    async function cargarFilasGenero() {
+      const cont = document.getElementById("filas-genero");
+      const bloques = await Promise.all(FILAS_GENERO.map(async g => {
+        try {
+          const d = await cargarJson("/api/listas?tipo=genero&genero=" + encodeURIComponent(g.id));
+          return `
+            <h2 class="titulo">Populares de ${esc(g.nombre)}</h2>
+            <div class="carril">${tarjetas((d.results || []).slice(0, 12))}</div>
+          `;
+        } catch (e) {
+          return "";
+        }
+      }));
+      cont.innerHTML = bloques.join("");
+    }
+
+    document.getElementById("pestanas").addEventListener("click", e => {
+      const b = e.target.closest(".pestana");
+      if (!b) return;
+      marcar(".pestana", b);
+      marcar(".chip", null);
+      const r = RUTAS[b.dataset.tipo];
+      mostrar(r.url, r.titulo, b.dataset.tipo === "populares", false, "");
+    });
+
+    document.getElementById("generos").addEventListener("click", e => {
+      const c = e.target.closest(".chip");
+      if (!c) return;
+      marcar(".chip", c);
+      marcar(".pestana", null);
+      mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent, false, false, "");
+    });
+
+    document.getElementById("boton").addEventListener("click", () => buscar(false));
+    document.getElementById("btn-buscar-actor").addEventListener("click", () => buscar(true));
+    document.getElementById("btn-filtrar").addEventListener("click", () => buscar(false));
+    document.getElementById("btn-limpiar").addEventListener("click", limpiarFiltros);
+    input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(false); });
+    inputActorRapido.addEventListener("keydown", e => { if (e.key === "Enter") buscar(true); });
+    inputActor.addEventListener("keydown", e => { if (e.key === "Enter") buscar(false); });
+
+    mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false, "");
+    cargarGeneros();
+    cargarHoy();
+    cargarUltimas();
+    cargarFilasGenero();
+  </script>
+</body>
+</html>
