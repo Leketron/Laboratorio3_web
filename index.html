@@ -6,12 +6,49 @@
   <title>Dragonfilms</title>
   <link rel="icon" href="favicon.png" type="image/png">
   <link rel="stylesheet" href="style.css">
+  <style>
+    .bienvenida-banner {
+      margin: 14px 0 18px;
+      padding: 18px 22px;
+      border-radius: 12px;
+      border-left: 5px solid #e11d48;
+      background: linear-gradient(90deg, rgba(225, 29, 72, 0.20) 0%, rgba(255, 255, 255, 0.04) 100%);
+      font-size: 1.15rem;
+      line-height: 1.45;
+    }
+    .bienvenida-banner strong {
+      font-size: 1.3rem;
+      color: #fda4af;
+      display: block;
+      margin-bottom: 4px;
+    }
+    .filtros-bar {
+      display: none;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 12px 0;
+    }
+    .filtros-avanzados {
+      display: none;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .barra-rapida-actor {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin: 10px 0 14px;
+    }
+  </style>
 </head>
 <body>
   <header class="barra">
     <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
     <div class="buscador">
-      <input id="busqueda" placeholder="Buscar una película...">
+      <input id="busqueda" placeholder="Buscar por película o actor...">
       <button id="boton" type="button">Buscar</button>
     </div>
     <nav class="menu">
@@ -22,41 +59,46 @@
   </header>
 
   <main>
-    <div id="bienvenida" class="resena" style="margin:12px 0;">
-      <b>¡Bienvenido a Dragonfilms!</b> Escribí, leé y publicá reseñas de películas, y guardá tus favoritas en tu cuenta.
+    <div id="bienvenida" class="bienvenida-banner">
+      <strong>¡Bienvenido a Dragonfilms!</strong>
+      Escribí, leé y publicá reseñas de películas, y guardá tus favoritas en tu cuenta.
     </div>
 
-    <div style="margin:10px 0;">
-      <button id="btn-toggle-filtros" type="button">Filtros de búsqueda</button>
+    <div class="barra-rapida-actor" id="barra-rapida-actor">
+      <input id="filtro-actor-rapido" type="text" placeholder="Buscar por actor (ej. Tobey Maguire)" maxlength="80">
+      <button id="btn-buscar-actor" type="button">Buscar actor</button>
+      <button id="btn-toggle-filtros" type="button">Más filtros</button>
     </div>
 
-    <div class="filtros-bar" id="filtros-bar" hidden style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;">
+    <div class="filtros-bar" id="filtros-bar">
       <input id="filtro-actor" type="text" placeholder="Actor (ej. Tobey Maguire)" maxlength="80">
-      <select id="filtro-genero" aria-label="Género">
-        <option value="">Género: Todos</option>
-      </select>
-      <select id="filtro-idioma" aria-label="Idioma disponible">
-        <option value="">Idioma disp.: Todos</option>
-        <option value="es">Español (ES)</option>
-        <option value="en">Inglés (EN)</option>
-        <option value="ja">Japonés (JA)</option>
-        <option value="ko">Coreano (KO)</option>
-        <option value="fr">Francés (FR)</option>
-        <option value="it">Italiano (IT)</option>
-        <option value="de">Alemán (DE)</option>
-        <option value="pt">Portugués (PT)</option>
-      </select>
-      <select id="filtro-region" aria-label="Región">
-        <option value="">Región: Todas</option>
-        <option value="AR">Argentina (AR)</option>
-        <option value="US">Estados Unidos (US)</option>
-        <option value="ES">España (ES)</option>
-        <option value="MX">México (MX)</option>
-        <option value="BR">Brasil (BR)</option>
-        <option value="GB">Reino Unido (GB)</option>
-        <option value="JP">Japón (JP)</option>
-        <option value="KR">Corea del Sur (KR)</option>
-      </select>
+      <div class="filtros-avanzados" id="filtros-avanzados">
+        <select id="filtro-genero" aria-label="Género">
+          <option value="">Género: Todos</option>
+        </select>
+        <select id="filtro-idioma" aria-label="Idioma disponible">
+          <option value="">Idioma disp.: Todos</option>
+          <option value="es">Español (ES)</option>
+          <option value="en">Inglés (EN)</option>
+          <option value="ja">Japonés (JA)</option>
+          <option value="ko">Coreano (KO)</option>
+          <option value="fr">Francés (FR)</option>
+          <option value="it">Italiano (IT)</option>
+          <option value="de">Alemán (DE)</option>
+          <option value="pt">Portugués (PT)</option>
+        </select>
+        <select id="filtro-region" aria-label="Región">
+          <option value="">Región: Todas</option>
+          <option value="AR">Argentina (AR)</option>
+          <option value="US">Estados Unidos (US)</option>
+          <option value="ES">España (ES)</option>
+          <option value="MX">México (MX)</option>
+          <option value="BR">Brasil (BR)</option>
+          <option value="GB">Reino Unido (GB)</option>
+          <option value="JP">Japón (JP)</option>
+          <option value="KR">Corea del Sur (KR)</option>
+        </select>
+      </div>
       <button id="btn-filtrar" type="button">Aplicar filtros</button>
       <button id="btn-limpiar" type="button">Limpiar</button>
     </div>
@@ -88,7 +130,10 @@
 
   <script>
     const input = document.getElementById("busqueda");
+    const barraRapidaActor = document.getElementById("barra-rapida-actor");
+    const inputActorRapido = document.getElementById("filtro-actor-rapido");
     const filtrosBar = document.getElementById("filtros-bar");
+    const filtrosAvanzados = document.getElementById("filtros-avanzados");
     const btnToggleFiltros = document.getElementById("btn-toggle-filtros");
     const inputActor = document.getElementById("filtro-actor");
     const selectGenero = document.getElementById("filtro-genero");
@@ -96,8 +141,6 @@
     const selectRegion = document.getElementById("filtro-region");
     const resultados = document.getElementById("resultados");
     const navCatalogo = document.getElementById("navegacion-catalogo");
-
-    filtrosBar.hidden = true;
 
     const RUTAS = {
       populares: { url: "/api/populares", titulo: "Populares ahora" },
@@ -119,6 +162,12 @@
       return String(t ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
+    }
+
+    function setVisibilidadFiltros(esBusqueda, mostrarAvanzados = false) {
+      barraRapidaActor.style.display = esBusqueda ? "none" : "flex";
+      filtrosBar.style.display = esBusqueda ? "flex" : "none";
+      filtrosAvanzados.style.display = (esBusqueda || mostrarAvanzados) ? "inline-flex" : "none";
     }
 
     async function cargarJson(url) {
@@ -147,7 +196,7 @@
       document.getElementById("titulo").textContent = titulo;
       document.getElementById("extras").hidden = !inicio;
       navCatalogo.hidden = esBusqueda;
-      filtrosBar.hidden = !esBusqueda;
+      setVisibilidadFiltros(esBusqueda, false);
       resultados.innerHTML = "<p>Cargando...</p>";
       try {
         const datos = await cargarJson(url);
@@ -172,9 +221,16 @@
       if (elemento) elemento.classList.add("activa");
     }
 
-    function buscar() {
+    function buscar(forzarActorRapido = false) {
       const texto = input.value.trim();
-      const actor = inputActor.value.trim();
+      const actor = forzarActorRapido
+        ? inputActorRapido.value.trim()
+        : (inputActor.value.trim() || inputActorRapido.value.trim());
+
+      if (actor && !inputActor.value.trim()) {
+        inputActor.value = actor;
+      }
+
       const genero = selectGenero.value;
       const idioma = selectIdioma.value;
       const region = selectRegion.value;
@@ -206,17 +262,21 @@
     function limpiarFiltros() {
       input.value = "";
       inputActor.value = "";
+      inputActorRapido.value = "";
       selectGenero.value = "";
       selectIdioma.value = "";
       selectRegion.value = "";
-      filtrosBar.hidden = true;
       marcar(".chip", null);
       marcar(".pestana", document.querySelector('.pestana[data-tipo="populares"]'));
       mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false, "");
     }
 
     btnToggleFiltros.addEventListener("click", () => {
-      filtrosBar.hidden = !filtrosBar.hidden;
+      const actorActual = inputActorRapido.value.trim();
+      if (actorActual) inputActor.value = actorActual;
+      barraRapidaActor.style.display = "none";
+      filtrosBar.style.display = "flex";
+      filtrosAvanzados.style.display = "inline-flex";
     });
 
     async function cargarGeneros() {
@@ -307,11 +367,13 @@
       mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent, false, false, "");
     });
 
-    document.getElementById("boton").addEventListener("click", buscar);
-    document.getElementById("btn-filtrar").addEventListener("click", buscar);
+    document.getElementById("boton").addEventListener("click", () => buscar(false));
+    document.getElementById("btn-buscar-actor").addEventListener("click", () => buscar(true));
+    document.getElementById("btn-filtrar").addEventListener("click", () => buscar(false));
     document.getElementById("btn-limpiar").addEventListener("click", limpiarFiltros);
-    input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
-    inputActor.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+    input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(false); });
+    inputActorRapido.addEventListener("keydown", e => { if (e.key === "Enter") buscar(true); });
+    inputActor.addEventListener("keydown", e => { if (e.key === "Enter") buscar(false); });
 
     mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false, "");
     cargarGeneros();
