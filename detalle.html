@@ -104,28 +104,27 @@
       const idiomasHablados = (Array.isArray(p.spoken_languages) ? p.spoken_languages : [])
         .map(l => l.name || l.english_name)
         .filter(Boolean);
-      const traducciones = (Array.isArray(p.translations?.translations) ? p.translations.translations : [])
-        .map(t => t.name || t.english_name)
-        .filter(Boolean);
-      const unicosTrad = [...new Set(traducciones)].slice(0, 14);
+
+      const videos = Array.isArray(p.videos?.results) ? p.videos.results : [];
+      const tieneSubEs = videos.some(v => v.iso_639_1 === "es");
+      const subTexto = idiomasHablados.length
+        ? `Audio/idiomas registrados: ${idiomasHablados.join(", ")}${tieneSubEs ? " · Contenido en español disponible en TMDB" : ""}`
+        : "No informados por TMDB";
 
       return `
         <div class="resena">
           <p><b>Idioma original:</b> ${esc(idiomaOrig)}</p>
           <p><b>Idiomas hablados:</b> ${idiomasHablados.length ? esc(idiomasHablados.join(", ")) : "No informados"}</p>
-          <p><b>Subtítulos / traducciones en TMDB:</b> ${
-            unicosTrad.length
-              ? `Disponibles (${esc(unicosTrad.join(", "))})`
-              : "No informados por TMDB"
-          }</p>
+          <p><b>Subtítulos / disponibilidad de idioma:</b> ${esc(subTexto)}</p>
         </div>
       `;
     }
 
     function renderEstrenosYPlataformas(p) {
       const paisesRel = Array.isArray(p.release_dates?.results) ? p.release_dates.results : [];
-      const paisesProv = (p["watch/providers"] && typeof p["watch/providers"].results === "object")
-        ? p["watch/providers"].results
+      const provContainer = p["watch/providers"];
+      const paisesProv = (provContainer && typeof provContainer.results === "object")
+        ? provContainer.results
         : {};
 
       const codigosDestacados = ["AR", "US", "ES", "MX", "BR", "GB"];
@@ -234,7 +233,7 @@
         const resp = await fetch("/api/pelicula?id=" + encodeURIComponent(id));
         const p = await resp.json();
         if (!resp.ok || !p || p.success === false || (!p.title && !p.original_title)) {
-          cont.innerHTML = "<p class='datos'>No se pudo cargar la información de la película.</p>";
+          cont.innerHTML = `<p class='datos'>No se pudo cargar la información de la película (${esc(p?.status_message || resp.status)}).</p>`;
           return;
         }
 

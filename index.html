@@ -24,6 +24,9 @@
   <main>
     <div class="filtros-bar" id="filtros-bar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;">
       <input id="filtro-actor" type="text" placeholder="Actor (ej. Tobey Maguire)" maxlength="80">
+      <select id="filtro-genero" aria-label="Género">
+        <option value="">Género: Todos</option>
+      </select>
       <select id="filtro-idioma" aria-label="Idioma original">
         <option value="">Idioma orig.: Todos</option>
         <option value="en">Inglés (EN)</option>
@@ -78,6 +81,7 @@
   <script>
     const input = document.getElementById("busqueda");
     const inputActor = document.getElementById("filtro-actor");
+    const selectGenero = document.getElementById("filtro-genero");
     const selectIdioma = document.getElementById("filtro-idioma");
     const selectRegion = document.getElementById("filtro-region");
     const resultados = document.getElementById("resultados");
@@ -127,7 +131,7 @@
       `).join("");
     }
 
-    async function mostrar(url, titulo, inicio = false, esBusqueda = false) {
+    async function mostrar(url, titulo, inicio = false, esBusqueda = false, generoFiltro = "") {
       document.getElementById("titulo").textContent = titulo;
       document.getElementById("extras").hidden = !inicio;
       navCatalogo.hidden = esBusqueda;
@@ -135,6 +139,10 @@
       try {
         const datos = await cargarJson(url);
         let lista = Array.isArray(datos) ? datos : (datos.results || []);
+        if (generoFiltro) {
+          const gNum = Number(generoFiltro);
+          lista = lista.filter(p => Array.isArray(p.genre_ids) && p.genre_ids.includes(gNum));
+        }
         if (inicio) lista = lista.slice(0, 12);
 
         if (datos.actor_resuelto && datos.actor_resuelto.nombre) {
@@ -154,10 +162,11 @@
     function buscar() {
       const texto = input.value.trim();
       const actor = inputActor.value.trim();
+      const genero = selectGenero.value;
       const idioma = selectIdioma.value;
       const region = selectRegion.value;
 
-      if (!texto && !actor && !idioma && !region) return;
+      if (!texto && !actor && !genero && !idioma && !region) return;
 
       const params = new URLSearchParams();
       if (texto) params.set("q", texto);
@@ -171,29 +180,38 @@
       const partes = [];
       if (texto) partes.push(`"${texto}"`);
       if (actor) partes.push(`actor: ${actor}`);
+      if (genero) {
+        const nombreGen = selectGenero.options[selectGenero.selectedIndex]?.textContent || genero;
+        partes.push(`género: ${nombreGen}`);
+      }
       if (idioma) partes.push(`idioma orig.: ${idioma.toUpperCase()}`);
       if (region) partes.push(`región: ${region}`);
 
-      mostrar(`/api/buscar?${params.toString()}`, `Resultados (${partes.join(" · ")})`, false, true);
+      mostrar(`/api/buscar?${params.toString()}`, `Resultados (${partes.join(" · ")})`, false, true, genero);
     }
 
     function limpiarFiltros() {
       input.value = "";
       inputActor.value = "";
+      selectGenero.value = "";
       selectIdioma.value = "";
       selectRegion.value = "";
       marcar(".chip", null);
       marcar(".pestana", document.querySelector('.pestana[data-tipo="populares"]'));
-      mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false);
+      mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false, "");
     }
 
     async function cargarGeneros() {
       const cont = document.getElementById("generos");
       try {
         const datos = await cargarJson("/api/listas?tipo=generos");
-        cont.innerHTML = (datos.genres || [])
+        const generos = datos.genres || [];
+        cont.innerHTML = generos
           .map(g => `<button class="chip" type="button" data-id="${esc(g.id)}">${esc(g.name)}</button>`)
           .join("");
+        selectGenero.innerHTML =
+          `<option value="">Género: Todos</option>` +
+          generos.map(g => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
       } catch (e) {}
     }
 
@@ -260,7 +278,7 @@
       marcar(".pestana", b);
       marcar(".chip", null);
       const r = RUTAS[b.dataset.tipo];
-      mostrar(r.url, r.titulo, b.dataset.tipo === "populares", false);
+      mostrar(r.url, r.titulo, b.dataset.tipo === "populares", false, "");
     });
 
     document.getElementById("generos").addEventListener("click", e => {
@@ -268,7 +286,7 @@
       if (!c) return;
       marcar(".chip", c);
       marcar(".pestana", null);
-      mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent, false, false);
+      mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent, false, false, "");
     });
 
     document.getElementById("boton").addEventListener("click", buscar);
@@ -277,7 +295,7 @@
     input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
     inputActor.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 
-    mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false);
+    mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false, "");
     cargarGeneros();
     cargarHoy();
     cargarUltimas();
