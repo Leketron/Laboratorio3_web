@@ -23,9 +23,9 @@
 
   <main>
     <div class="filtros-bar" id="filtros-bar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;">
-      <input id="filtro-actor" type="text" placeholder="Actor (ej. Tom Holland)" maxlength="80">
+      <input id="filtro-actor" type="text" placeholder="Actor (ej. Tobey Maguire)" maxlength="80">
       <select id="filtro-idioma" aria-label="Idioma original">
-        <option value="">Idioma: Todos</option>
+        <option value="">Idioma orig.: Todos</option>
         <option value="en">Inglés (EN)</option>
         <option value="es">Español (ES)</option>
         <option value="ja">Japonés (JA)</option>
@@ -50,12 +50,14 @@
       <button id="btn-limpiar" type="button">Limpiar</button>
     </div>
 
-    <div class="pestanas" id="pestanas">
-      <button class="pestana activa" data-tipo="populares">Populares</button>
-      <button class="pestana" data-tipo="estrenos">Próximos estrenos</button>
-      <button class="pestana" data-tipo="ranking">Favoritas de la comunidad</button>
+    <div id="navegacion-catalogo">
+      <div class="pestanas" id="pestanas">
+        <button class="pestana activa" data-tipo="populares">Populares</button>
+        <button class="pestana" data-tipo="estrenos">Próximos estrenos</button>
+        <button class="pestana" data-tipo="ranking">Favoritas de la comunidad</button>
+      </div>
+      <div class="generos" id="generos"></div>
     </div>
-    <div class="generos" id="generos"></div>
 
     <h2 class="titulo" id="titulo">Populares ahora</h2>
     <div class="grilla" id="resultados"></div>
@@ -79,6 +81,7 @@
     const selectIdioma = document.getElementById("filtro-idioma");
     const selectRegion = document.getElementById("filtro-region");
     const resultados = document.getElementById("resultados");
+    const navCatalogo = document.getElementById("navegacion-catalogo");
 
     const RUTAS = {
       populares: { url: "/api/populares", titulo: "Populares ahora" },
@@ -124,19 +127,18 @@
       `).join("");
     }
 
-    async function mostrar(url, titulo, inicio = false) {
+    async function mostrar(url, titulo, inicio = false, esBusqueda = false) {
       document.getElementById("titulo").textContent = titulo;
       document.getElementById("extras").hidden = !inicio;
+      navCatalogo.hidden = esBusqueda;
       resultados.innerHTML = "<p>Cargando...</p>";
       try {
         const datos = await cargarJson(url);
         let lista = Array.isArray(datos) ? datos : (datos.results || []);
         if (inicio) lista = lista.slice(0, 12);
 
-        let subTitulo = titulo;
         if (datos.actor_resuelto && datos.actor_resuelto.nombre) {
-          subTitulo = `${titulo} · Actor: ${datos.actor_resuelto.nombre}`;
-          document.getElementById("titulo").textContent = subTitulo;
+          document.getElementById("titulo").textContent = `${titulo} · Actor: ${datos.actor_resuelto.nombre}`;
         }
         resultados.innerHTML = tarjetas(lista);
       } catch (e) {
@@ -169,10 +171,10 @@
       const partes = [];
       if (texto) partes.push(`"${texto}"`);
       if (actor) partes.push(`actor: ${actor}`);
-      if (idioma) partes.push(`idioma: ${idioma.toUpperCase()}`);
+      if (idioma) partes.push(`idioma orig.: ${idioma.toUpperCase()}`);
       if (region) partes.push(`región: ${region}`);
 
-      mostrar(`/api/buscar?${params.toString()}`, `Resultados (${partes.join(" · ")})`);
+      mostrar(`/api/buscar?${params.toString()}`, `Resultados (${partes.join(" · ")})`, false, true);
     }
 
     function limpiarFiltros() {
@@ -182,7 +184,7 @@
       selectRegion.value = "";
       marcar(".chip", null);
       marcar(".pestana", document.querySelector('.pestana[data-tipo="populares"]'));
-      mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true);
+      mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false);
     }
 
     async function cargarGeneros() {
@@ -258,7 +260,7 @@
       marcar(".pestana", b);
       marcar(".chip", null);
       const r = RUTAS[b.dataset.tipo];
-      mostrar(r.url, r.titulo, b.dataset.tipo === "populares");
+      mostrar(r.url, r.titulo, b.dataset.tipo === "populares", false);
     });
 
     document.getElementById("generos").addEventListener("click", e => {
@@ -266,7 +268,7 @@
       if (!c) return;
       marcar(".chip", c);
       marcar(".pestana", null);
-      mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent);
+      mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent, false, false);
     });
 
     document.getElementById("boton").addEventListener("click", buscar);
@@ -275,7 +277,7 @@
     input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
     inputActor.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 
-    mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true);
+    mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true, false);
     cargarGeneros();
     cargarHoy();
     cargarUltimas();

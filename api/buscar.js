@@ -15,7 +15,6 @@ module.exports = async (req, res) => {
       actorId = "";
     }
 
-    // Si se pasó nombre de actor sin ID, buscamos el primero coincidente en TMDB
     let actorNombre = "";
     if (!actorId && actor) {
       const personUrl =
@@ -34,7 +33,6 @@ module.exports = async (req, res) => {
       }
     }
 
-    // Sin texto ni filtros, pedimos populares para no devolver vacío
     if (!q && !idioma && !region && !actorId) {
       const popUrl =
         `https://api.themoviedb.org/3/movie/popular?api_key=${encodeURIComponent(apiKey)}` +
@@ -49,14 +47,11 @@ module.exports = async (req, res) => {
       url =
         `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(apiKey)}` +
         `&language=es-ES&query=${encodeURIComponent(q)}`;
-    } else if (q) {
-      // Búsqueda por texto combinada con filtros opcionales
+    } else if (q && !actorId && !idioma && region) {
       url =
         `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(apiKey)}` +
-        `&language=es-ES&query=${encodeURIComponent(q)}` +
-        `${region ? `&region=${encodeURIComponent(region)}` : ""}`;
+        `&language=es-ES&query=${encodeURIComponent(q)}&region=${encodeURIComponent(region)}`;
     } else {
-      // Filtros de catálogo vía /discover/movie
       url =
         `https://api.themoviedb.org/3/discover/movie?api_key=${encodeURIComponent(apiKey)}` +
         `&language=es-ES&sort_by=popularity.desc` +
@@ -67,18 +62,16 @@ module.exports = async (req, res) => {
 
     const respuesta = await fetch(url);
     const datos = await respuesta.json();
-
     let results = Array.isArray(datos.results) ? datos.results : [];
 
-    // Si había texto q junto con filtros, aplicamos filtro en memoria para que respete todo
     if (q && (actorId || idioma)) {
       const qLower = q.toLowerCase();
-      results = results.filter(m =>
+      const coincidenTexto = results.filter(m =>
         String(m.title || "").toLowerCase().includes(qLower) ||
         String(m.original_title || "").toLowerCase().includes(qLower)
       );
-      if (idioma) {
-        results = results.filter(m => String(m.original_language || "").toLowerCase() === idioma);
+      if (coincidenTexto.length > 0) {
+        results = coincidenTexto;
       }
     }
 

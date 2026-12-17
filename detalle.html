@@ -52,6 +52,21 @@
       }[c]));
     }
 
+    function obtenerDirectores(credits) {
+      const crew = Array.isArray(credits?.crew) ? credits.crew : [];
+      return [...new Set(
+        crew
+          .filter(m => String(m.job || "").toLowerCase() === "director")
+          .map(m => m.name)
+          .filter(Boolean)
+      )];
+    }
+
+    function obtenerActoresPrincipales(credits, limite = 6) {
+      const cast = Array.isArray(credits?.cast) ? credits.cast : [];
+      return cast.slice(0, limite).map(a => a.name).filter(Boolean);
+    }
+
     function tipoEstrenoTexto(typeNum) {
       const mapa = {
         1: "Premiere",
@@ -65,7 +80,7 @@
     }
 
     function renderElenco(credits) {
-      const cast = (credits?.cast || []).slice(0, 8);
+      const cast = (Array.isArray(credits?.cast) ? credits.cast : []).slice(0, 8);
       if (!cast.length) return "<p class='datos'>Sin información de elenco disponible.</p>";
       return `
         <div class="carril" style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;">
@@ -85,11 +100,11 @@
     }
 
     function renderIdiomasYSubtitulos(p) {
-      const idiomaOrig = p.original_language ? p.original_language.toUpperCase() : "Desconocido";
-      const idiomasHablados = (p.spoken_languages || [])
+      const idiomaOrig = p.original_language ? String(p.original_language).toUpperCase() : "Desconocido";
+      const idiomasHablados = (Array.isArray(p.spoken_languages) ? p.spoken_languages : [])
         .map(l => l.name || l.english_name)
         .filter(Boolean);
-      const traducciones = (p.translations?.translations || [])
+      const traducciones = (Array.isArray(p.translations?.translations) ? p.translations.translations : [])
         .map(t => t.name || t.english_name)
         .filter(Boolean);
       const unicosTrad = [...new Set(traducciones)].slice(0, 14);
@@ -108,26 +123,33 @@
     }
 
     function renderEstrenosYPlataformas(p) {
-      const paisesRel = p.release_dates?.results || [];
-      const paisesProv = p.watch/providers?.results || {};
+      const paisesRel = Array.isArray(p.release_dates?.results) ? p.release_dates.results : [];
+      const paisesProv = (p["watch/providers"] && typeof p["watch/providers"].results === "object")
+        ? p["watch/providers"].results
+        : {};
 
       const codigosDestacados = ["AR", "US", "ES", "MX", "BR", "GB"];
       const todosCodigos = [...new Set([
         ...codigosDestacados,
-        ...paisesRel.map(r => r.iso_3166_1),
+        ...paisesRel.map(r => r.iso_3166_1).filter(Boolean),
         ...Object.keys(paisesProv)
       ])].slice(0, 8);
 
       const filas = todosCodigos.map(cod => {
         const relObj = paisesRel.find(r => r.iso_3166_1 === cod);
-        const relLista = relObj?.release_dates || [];
+        const relLista = Array.isArray(relObj?.release_dates) ? relObj.release_dates : [];
         const tiposStr = [...new Set(relLista.map(x => tipoEstrenoTexto(x.type)))];
-        const fechaStr = relLista[0]?.release_date ? relLista[0].release_date.slice(0, 10) : (p.release_date || "Sin fecha");
+        const fechaStr = relLista[0]?.release_date
+          ? String(relLista[0].release_date).slice(0, 10)
+          : (p.release_date || "Sin fecha");
 
         const provObj = paisesProv[cod] || {};
-        const flatrate = (provObj.flatrate || []).map(x => x.provider_name);
-        const rentBuy = [...(provObj.rent || []), ...(provObj.buy || [])].map(x => x.provider_name);
-        const plataformas = [...new Set([...flatrate, ...rentBuy])].slice(0, 5);
+        const flatrate = (Array.isArray(provObj.flatrate) ? provObj.flatrate : []).map(x => x.provider_name);
+        const rentBuy = [
+          ...(Array.isArray(provObj.rent) ? provObj.rent : []),
+          ...(Array.isArray(provObj.buy) ? provObj.buy : [])
+        ].map(x => x.provider_name);
+        const plataformas = [...new Set([...flatrate, ...rentBuy])].filter(Boolean).slice(0, 5);
 
         const medio = plataformas.length
           ? `${tiposStr.length ? esc(tiposStr.join(" / ")) + " · " : ""}Plataformas: ${esc(plataformas.join(", "))}`
@@ -183,8 +205,8 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   pelicula_id: p.id,
-                  titulo: p.title,
-                  poster_path: p.poster_path
+                  titulo: p.title || p.original_title || "Película",
+                  poster_path: p.poster_path || null
                 })
               });
 
@@ -210,29 +232,41 @@
 
       try {
         const resp = await fetch("/api/pelicula?id=" + encodeURIComponent(id));
-        if (!resp.ok) throw new Error("Error al cargar película");
         const p = await resp.json();
-        document.title = `${esc(p.title)} - Dragonfilms`;
+        if (!resp.ok || !p || p.success === false || (!p.title && !p.original_title)) {
+          cont.innerHTML = "<p class='datos'>No se pudo cargar la información de la película.</p>";
+          return;
+        }
 
-        const trailers = (p.videos?.results || []).filter(v => v.site === "YouTube" && v.type === "Trailer");
+        const tituloPeli = p.title || p.original_title || "Sin título";
+        document.title = `${esc(tituloPeli)} - Dragonfilms`;
+
+        const videos = Array.isArray(p.videos?.results) ? p.videos.results : [];
+        const trailers = videos.filter(v => v.site === "YouTube" && v.type === "Trailer");
         const trailer =
           trailers.find(v => v.iso_639_1 === "es" && ["MX", "AR", "US"].includes(v.iso_3166_1)) ||
           trailers.find(v => v.iso_639_1 === "en") ||
           trailers[0];
 
+        const directores = obtenerDirectores(p.credits);
+        const actoresPrincipales = obtenerActoresPrincipales(p.credits, 6);
+        const generosTexto = (Array.isArray(p.genres) ? p.genres : []).map(g => g.name).filter(Boolean).join(", ");
+
         cont.innerHTML = `
           <div class="ficha">
             ${p.poster_path
-              ? `<img src="https://image.tmdb.org/t/p/w500${esc(p.poster_path)}" alt="${esc(p.title)}">`
+              ? `<img src="https://image.tmdb.org/t/p/w500${esc(p.poster_path)}" alt="${esc(tituloPeli)}">`
               : `<div class="sin-poster">Sin póster</div>`}
             <div>
-              <h1>${esc(p.title)}</h1>
+              <h1>${esc(tituloPeli)}</h1>
               <p class="datos">
                 <b>Estreno:</b> ${esc(p.release_date || "Sin fecha")}<br>
-                <b>Género:</b> ${(p.genres || []).map(g => esc(g.name)).join(", ")}
+                <b>Género:</b> ${esc(generosTexto || "Sin género")}<br>
+                <b>Dirección:</b> ${esc(directores.length ? directores.join(", ") : "No informada")}<br>
+                <b>Actores principales:</b> ${esc(actoresPrincipales.length ? actoresPrincipales.join(", ") : "No informados")}
               </p>
               <p><span class="puntaje">★ ${esc(Number(p.vote_average || 0).toFixed(1))}</span> <span class="datos">puntaje TMDB</span></p>
-              <p>${esc(p.overview || "Sin descripción en español.")}</p>
+              <p>${esc(p.overview || "Sin descripción disponible.")}</p>
               <button type="button" id="btn-fav" class="fav">♡ Agregar a favoritos</button>
             </div>
           </div>
@@ -252,19 +286,19 @@
           ${renderEstrenosYPlataformas(p)}
         `;
 
-        const externas = (p.reviews?.results || []).slice(0, 3);
+        const externas = (Array.isArray(p.reviews?.results) ? p.reviews.results : []).slice(0, 3);
         document.getElementById("resenas-tmdb").innerHTML = externas.length
           ? externas.map(r => `
               <div class="resena">
-                <b>${esc(r.author)}</b>
+                <b>${esc(r.author || "Anónimo")}</b>
                 ${r.author_details?.rating ? `<span class="estrellas">★ ${esc(r.author_details.rating)}/10</span>` : ""}
-                <p>${esc(r.content.length > 400 ? r.content.slice(0, 400) + "…" : r.content)}</p>
-                <small><a href="https://www.themoviedb.org/review/${esc(r.id)}" target="_blank" rel="noopener">Leer completa en TMDB</a></small>
+                <p>${esc((r.content || "").length > 400 ? String(r.content).slice(0, 400) + "…" : (r.content || ""))}</p>
+                ${r.id ? `<small><a href="https://www.themoviedb.org/review/${esc(r.id)}" target="_blank" rel="noopener">Leer completa en TMDB</a></small>` : ""}
               </div>
             `).join("")
           : "<p class='datos'>Esta película todavía no tiene reseñas en TMDB.</p>";
 
-        iniciarFavorito(p);
+        iniciarFavorito({ ...p, title: tituloPeli });
       } catch (e) {
         cont.innerHTML = "<p class='datos'>No se pudo cargar la información de la película.</p>";
       }
