@@ -6,6 +6,30 @@
   <title>Detalle - Dragonfilms</title>
   <link rel="icon" href="favicon.png" type="image/png">
   <link rel="stylesheet" href="style.css">
+  <style>
+    @media (min-width: 920px) {
+      .detalle-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.9fr);
+        gap: 24px;
+        align-items: start;
+      }
+      .detalle-lateral {
+        position: sticky;
+        top: 16px;
+      }
+    }
+    .paises-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .paises-selector button.activo {
+      outline: 2px solid currentColor;
+      font-weight: bold;
+    }
+  </style>
 </head>
 <body>
   <header class="barra">
@@ -19,27 +43,35 @@
 
   <main>
     <a class="volver" href="index.html">← Volver</a>
-    <div id="pelicula">Cargando...</div>
 
-    <div id="info-extra"></div>
+    <div class="detalle-grid">
+      <div class="detalle-principal">
+        <div id="pelicula">Cargando...</div>
+        <div id="info-extra"></div>
+      </div>
 
-    <form id="form-resena" class="formulario">
-      <select name="puntaje">
-        <option value="5">5 ★★★★★</option>
-        <option value="4">4 ★★★★</option>
-        <option value="3">3 ★★★</option>
-        <option value="2">2 ★★</option>
-        <option value="1">1 ★</option>
-      </select>
-      <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
-      <button type="submit">Publicar reseña</button>
-      <p id="mensaje"></p>
-    </form>
+      <aside class="detalle-lateral">
+        <h2 class="titulo">Escribir una reseña</h2>
+        <form id="form-resena" class="formulario">
+          <select name="puntaje">
+            <option value="5">5 ★★★★★</option>
+            <option value="4">4 ★★★★</option>
+            <option value="3">3 ★★★</option>
+            <option value="2">2 ★★</option>
+            <option value="1">1 ★</option>
+          </select>
+          <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
+          <button type="submit">Publicar reseña</button>
+          <p id="mensaje"></p>
+        </form>
 
-    <div id="lista-resenas"></div>
+        <h2 class="titulo">Reseñas de la comunidad</h2>
+        <div id="lista-resenas"></div>
 
-    <h2 class="titulo">Reseñas de TMDB</h2>
-    <div id="resenas-tmdb"></div>
+        <h2 class="titulo">Reseñas de TMDB</h2>
+        <div id="resenas-tmdb"></div>
+      </aside>
+    </div>
   </main>
 
   <script src="app.js"></script>
@@ -113,14 +145,53 @@
 
       return `
         <div class="resena">
-          <p><b>Idioma disponible:</b> ${esc(idiomaOrig)}</p>
+          <p><b>Idioma disponible principal:</b> ${esc(idiomaOrig)}</p>
           <p><b>Idiomas hablados:</b> ${idiomasHablados.length ? esc(idiomasHablados.join(", ")) : "No informados"}</p>
           <p><b>Subtítulos / disponibilidad de idioma:</b> ${esc(subTexto)}</p>
         </div>
       `;
     }
 
-    function renderEstrenosYPlataformas(p) {
+    function construirDatosPais(p, cod, hoyIso) {
+      const paisesRel = Array.isArray(p.release_dates?.results) ? p.release_dates.results : [];
+      const provContainer = p["watch/providers"];
+      const paisesProv = (provContainer && typeof provContainer.results === "object")
+        ? provContainer.results
+        : {};
+
+      const relObj = paisesRel.find(r => r.iso_3166_1 === cod);
+      const relLista = Array.isArray(relObj?.release_dates) ? relObj.release_dates : [];
+      const tiposStr = [...new Set(relLista.map(x => tipoEstrenoTexto(x.type)))];
+      const fechaRaw = relLista[0]?.release_date
+        ? String(relLista[0].release_date).slice(0, 10)
+        : (p.release_date || "");
+
+      const verboEstreno = fechaRaw && fechaRaw > hoyIso ? "Se estrena" : "Se estrenó";
+      const fechaTexto = fechaRaw || "Sin fecha registrada";
+      const medioEstreno = tiposStr.length ? ` en ${tiposStr.join(" / ")}` : "";
+
+      const provObj = paisesProv[cod] || {};
+      const flatrate = (Array.isArray(provObj.flatrate) ? provObj.flatrate : []).map(x => x.provider_name);
+      const rentBuy = [
+        ...(Array.isArray(provObj.rent) ? provObj.rent : []),
+        ...(Array.isArray(provObj.buy) ? provObj.buy : [])
+      ].map(x => x.provider_name);
+      const plataformas = [...new Set([...flatrate, ...rentBuy])].filter(Boolean).slice(0, 6);
+
+      const streamingTexto = plataformas.length
+        ? `Disponible en streaming / plataformas: ${plataformas.join(", ")}`
+        : "Sin plataformas de streaming registradas en TMDB para este país";
+
+      return `
+        <div class="resena">
+          <b>País: ${esc(cod)}</b><br>
+          <span><b>Estreno:</b> ${esc(verboEstreno)} el ${esc(fechaTexto)}${esc(medioEstreno)}</span><br>
+          <small>${esc(streamingTexto)}</small>
+        </div>
+      `;
+    }
+
+    function montarSelectorPaises(p) {
       const paisesRel = Array.isArray(p.release_dates?.results) ? p.release_dates.results : [];
       const provContainer = p["watch/providers"];
       const paisesProv = (provContainer && typeof provContainer.results === "object")
@@ -134,35 +205,41 @@
         ...Object.keys(paisesProv)
       ])].slice(0, 8);
 
-      const filas = todosCodigos.map(cod => {
-        const relObj = paisesRel.find(r => r.iso_3166_1 === cod);
-        const relLista = Array.isArray(relObj?.release_dates) ? relObj.release_dates : [];
-        const tiposStr = [...new Set(relLista.map(x => tipoEstrenoTexto(x.type)))];
-        const fechaStr = relLista[0]?.release_date
-          ? String(relLista[0].release_date).slice(0, 10)
-          : (p.release_date || "Sin fecha");
+      if (!todosCodigos.length) {
+        return "<p class='datos'>Sin datos de estreno o plataformas disponibles.</p>";
+      }
 
-        const provObj = paisesProv[cod] || {};
-        const flatrate = (Array.isArray(provObj.flatrate) ? provObj.flatrate : []).map(x => x.provider_name);
-        const rentBuy = [
-          ...(Array.isArray(provObj.rent) ? provObj.rent : []),
-          ...(Array.isArray(provObj.buy) ? provObj.buy : [])
-        ].map(x => x.provider_name);
-        const plataformas = [...new Set([...flatrate, ...rentBuy])].filter(Boolean).slice(0, 5);
+      const hoyIso = new Date().toISOString().slice(0, 10);
+      const inicial = todosCodigos.includes("AR") ? "AR" : todosCodigos[0];
 
-        const medio = plataformas.length
-          ? `${tiposStr.length ? esc(tiposStr.join(" / ")) + " · " : ""}Plataformas: ${esc(plataformas.join(", "))}`
-          : (tiposStr.length ? esc(tiposStr.join(" / ")) : "Sin datos en TMDB");
+      setTimeout(() => {
+        const botonesCont = document.getElementById("botones-paises");
+        const detalleCont = document.getElementById("detalle-pais-seleccionado");
+        if (!botonesCont || !detalleCont) return;
 
-        return `
-          <div class="resena">
-            <b>${esc(cod)}</b> — <span>${esc(fechaStr)}</span><br>
-            <small>${medio}</small>
-          </div>
-        `;
-      });
+        function pintarPais(cod) {
+          botonesCont.querySelectorAll("button[data-cod]").forEach(btn => {
+            btn.classList.toggle("activo", btn.dataset.cod === cod);
+          });
+          detalleCont.innerHTML = construirDatosPais(p, cod, hoyIso);
+        }
 
-      return filas.join("") || "<p class='datos'>Sin datos de estreno o plataformas disponibles.</p>";
+        pintarPais(inicial);
+        botonesCont.addEventListener("click", e => {
+          const btn = e.target.closest("button[data-cod]");
+          if (!btn) return;
+          pintarPais(btn.dataset.cod);
+        });
+      }, 0);
+
+      return `
+        <div class="paises-selector" id="botones-paises">
+          ${todosCodigos.map(cod => `
+            <button type="button" class="chip" data-cod="${esc(cod)}">${esc(cod)}</button>
+          `).join("")}
+        </div>
+        <div id="detalle-pais-seleccionado"></div>
+      `;
     }
 
     async function iniciarFavorito(p) {
@@ -281,8 +358,8 @@
           <h2 class="titulo">Idiomas y subtítulos</h2>
           ${renderIdiomasYSubtitulos(p)}
 
-          <h2 class="titulo">Estrenos por país y plataformas</h2>
-          ${renderEstrenosYPlataformas(p)}
+          <h2 class="titulo">Estrenos y disponibilidad en streaming</h2>
+          ${montarSelectorPaises(p)}
         `;
 
         const externas = (Array.isArray(p.reviews?.results) ? p.reviews.results : []).slice(0, 3);
