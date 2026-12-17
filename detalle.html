@@ -21,6 +21,8 @@
     <a class="volver" href="index.html">← Volver</a>
     <div id="pelicula">Cargando...</div>
 
+    <div id="info-extra"></div>
+
     <form id="form-resena" class="formulario">
       <select name="puntaje">
         <option value="5">5 ★★★★★</option>
@@ -48,6 +50,98 @@
       return String(t ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
+    }
+
+    function tipoEstrenoTexto(typeNum) {
+      const mapa = {
+        1: "Premiere",
+        2: "Cine (limitado)",
+        3: "Cine",
+        4: "Streaming / Digital",
+        5: "Formato físico",
+        6: "TV"
+      };
+      return mapa[Number(typeNum)] || "Estreno";
+    }
+
+    function renderElenco(credits) {
+      const cast = (credits?.cast || []).slice(0, 8);
+      if (!cast.length) return "<p class='datos'>Sin información de elenco disponible.</p>";
+      return `
+        <div class="carril" style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;">
+          ${cast.map(a => `
+            <div class="tarjeta" style="min-width:130px;max-width:130px;">
+              ${a.profile_path
+                ? `<img src="https://image.tmdb.org/t/p/w185${esc(a.profile_path)}" alt="${esc(a.name)}">`
+                : `<div class="sin-poster">Sin foto</div>`}
+              <div class="info">
+                <h3>${esc(a.name)}</h3>
+                <p>${esc(a.character || "Elenco")}</p>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderIdiomasYSubtitulos(p) {
+      const idiomaOrig = p.original_language ? p.original_language.toUpperCase() : "Desconocido";
+      const idiomasHablados = (p.spoken_languages || [])
+        .map(l => l.name || l.english_name)
+        .filter(Boolean);
+      const traducciones = (p.translations?.translations || [])
+        .map(t => t.name || t.english_name)
+        .filter(Boolean);
+      const unicosTrad = [...new Set(traducciones)].slice(0, 14);
+
+      return `
+        <div class="resena">
+          <p><b>Idioma original:</b> ${esc(idiomaOrig)}</p>
+          <p><b>Idiomas hablados:</b> ${idiomasHablados.length ? esc(idiomasHablados.join(", ")) : "No informados"}</p>
+          <p><b>Subtítulos / traducciones en TMDB:</b> ${
+            unicosTrad.length
+              ? `Disponibles (${esc(unicosTrad.join(", "))})`
+              : "No informados por TMDB"
+          }</p>
+        </div>
+      `;
+    }
+
+    function renderEstrenosYPlataformas(p) {
+      const paisesRel = p.release_dates?.results || [];
+      const paisesProv = p.watch/providers?.results || {};
+
+      const codigosDestacados = ["AR", "US", "ES", "MX", "BR", "GB"];
+      const todosCodigos = [...new Set([
+        ...codigosDestacados,
+        ...paisesRel.map(r => r.iso_3166_1),
+        ...Object.keys(paisesProv)
+      ])].slice(0, 8);
+
+      const filas = todosCodigos.map(cod => {
+        const relObj = paisesRel.find(r => r.iso_3166_1 === cod);
+        const relLista = relObj?.release_dates || [];
+        const tiposStr = [...new Set(relLista.map(x => tipoEstrenoTexto(x.type)))];
+        const fechaStr = relLista[0]?.release_date ? relLista[0].release_date.slice(0, 10) : (p.release_date || "Sin fecha");
+
+        const provObj = paisesProv[cod] || {};
+        const flatrate = (provObj.flatrate || []).map(x => x.provider_name);
+        const rentBuy = [...(provObj.rent || []), ...(provObj.buy || [])].map(x => x.provider_name);
+        const plataformas = [...new Set([...flatrate, ...rentBuy])].slice(0, 5);
+
+        const medio = plataformas.length
+          ? `${tiposStr.length ? esc(tiposStr.join(" / ")) + " · " : ""}Plataformas: ${esc(plataformas.join(", "))}`
+          : (tiposStr.length ? esc(tiposStr.join(" / ")) : "Sin datos en TMDB");
+
+        return `
+          <div class="resena">
+            <b>${esc(cod)}</b> — <span>${esc(fechaStr)}</span><br>
+            <small>${medio}</small>
+          </div>
+        `;
+      });
+
+      return filas.join("") || "<p class='datos'>Sin datos de estreno o plataformas disponibles.</p>";
     }
 
     async function iniciarFavorito(p) {
@@ -108,6 +202,7 @@
 
     async function cargarPelicula() {
       const cont = document.getElementById("pelicula");
+      const extraCont = document.getElementById("info-extra");
       if (!id) {
         cont.innerHTML = "<p class='datos'>Película no especificada.</p>";
         return;
@@ -144,6 +239,17 @@
           ${trailer
             ? `<div class="trailer"><iframe src="https://www.youtube.com/embed/${esc(trailer.key)}" allowfullscreen></iframe></div>`
             : "<p class='datos'>No hay trailer disponible.</p>"}
+        `;
+
+        extraCont.innerHTML = `
+          <h2 class="titulo">Elenco principal</h2>
+          ${renderElenco(p.credits)}
+
+          <h2 class="titulo">Idiomas y subtítulos</h2>
+          ${renderIdiomasYSubtitulos(p)}
+
+          <h2 class="titulo">Estrenos por país y plataformas</h2>
+          ${renderEstrenosYPlataformas(p)}
         `;
 
         const externas = (p.reviews?.results || []).slice(0, 3);

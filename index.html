@@ -9,19 +9,47 @@
 </head>
 <body>
   <header class="barra">
-  <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
-  <div class="buscador">
-    <input id="busqueda" placeholder="Buscar una película...">
-    <button id="boton">Buscar</button>
-  </div>
-  <nav class="menu">
-    <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
-    <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
-    <a href="acerca.html" class="nav-link">Acerca de</a>
-  </nav>
-</header>
+    <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
+    <div class="buscador">
+      <input id="busqueda" placeholder="Buscar una película...">
+      <button id="boton" type="button">Buscar</button>
+    </div>
+    <nav class="menu">
+      <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+      <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+      <a href="acerca.html" class="nav-link">Acerca de</a>
+    </nav>
+  </header>
 
   <main>
+    <div class="filtros-bar" id="filtros-bar" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0;">
+      <input id="filtro-actor" type="text" placeholder="Actor (ej. Tom Holland)" maxlength="80">
+      <select id="filtro-idioma" aria-label="Idioma original">
+        <option value="">Idioma: Todos</option>
+        <option value="en">Inglés (EN)</option>
+        <option value="es">Español (ES)</option>
+        <option value="ja">Japonés (JA)</option>
+        <option value="ko">Coreano (KO)</option>
+        <option value="fr">Francés (FR)</option>
+        <option value="it">Italiano (IT)</option>
+        <option value="de">Alemán (DE)</option>
+        <option value="pt">Portugués (PT)</option>
+      </select>
+      <select id="filtro-region" aria-label="Región">
+        <option value="">Región: Todas</option>
+        <option value="AR">Argentina (AR)</option>
+        <option value="US">Estados Unidos (US)</option>
+        <option value="ES">España (ES)</option>
+        <option value="MX">México (MX)</option>
+        <option value="BR">Brasil (BR)</option>
+        <option value="GB">Reino Unido (GB)</option>
+        <option value="JP">Japón (JP)</option>
+        <option value="KR">Corea del Sur (KR)</option>
+      </select>
+      <button id="btn-filtrar" type="button">Filtrar</button>
+      <button id="btn-limpiar" type="button">Limpiar</button>
+    </div>
+
     <div class="pestanas" id="pestanas">
       <button class="pestana activa" data-tipo="populares">Populares</button>
       <button class="pestana" data-tipo="estrenos">Próximos estrenos</button>
@@ -47,6 +75,9 @@
 
   <script>
     const input = document.getElementById("busqueda");
+    const inputActor = document.getElementById("filtro-actor");
+    const selectIdioma = document.getElementById("filtro-idioma");
+    const selectRegion = document.getElementById("filtro-region");
     const resultados = document.getElementById("resultados");
 
     const RUTAS = {
@@ -55,7 +86,6 @@
       ranking: { url: "/api/ranking", titulo: "Mejor valoradas por la comunidad" },
     };
 
-    // Géneros que se muestran como filas en el inicio (se pueden cambiar)
     const FILAS_GENERO = [
       { id: 28, nombre: "Acción" },
       { id: 35, nombre: "Comedia" },
@@ -67,7 +97,7 @@
                    "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 
     function esc(t) {
-      return String(t).replace(/[&<>"']/g, c => ({
+      return String(t ?? "").replace(/[&<>"']/g, c => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[c]));
     }
@@ -80,21 +110,20 @@
     function tarjetas(lista) {
       if (!lista.length) return "<p>No se encontraron películas.</p>";
       return lista.map(p => `
-        <a class="tarjeta" href="detalle.html?id=${p.id}">
+        <a class="tarjeta" href="detalle.html?id=${encodeURIComponent(p.id)}">
           ${p.poster_path
-            ? `<img src="https://image.tmdb.org/t/p/w342${p.poster_path}" alt="${esc(p.title)}">`
+            ? `<img src="https://image.tmdb.org/t/p/w342${esc(p.poster_path)}" alt="${esc(p.title)}">`
             : `<div class="sin-poster">Sin póster</div>`}
           <div class="info">
             <h3>${esc(p.title)}</h3>
             <p>${p.promedio !== undefined
               ? `★ ${esc(p.promedio)} · ${esc(p.cantidad)} reseña${p.cantidad == 1 ? "" : "s"}`
-              : (p.release_date ? p.release_date.slice(0, 4) : "Sin fecha")}</p>
+              : (p.release_date ? esc(p.release_date.slice(0, 4)) : "Sin fecha")}</p>
           </div>
         </a>
       `).join("");
     }
 
-    // inicio = true: vista principal (muestra las secciones de abajo)
     async function mostrar(url, titulo, inicio = false) {
       document.getElementById("titulo").textContent = titulo;
       document.getElementById("extras").hidden = !inicio;
@@ -103,6 +132,12 @@
         const datos = await cargarJson(url);
         let lista = Array.isArray(datos) ? datos : (datos.results || []);
         if (inicio) lista = lista.slice(0, 12);
+
+        let subTitulo = titulo;
+        if (datos.actor_resuelto && datos.actor_resuelto.nombre) {
+          subTitulo = `${titulo} · Actor: ${datos.actor_resuelto.nombre}`;
+          document.getElementById("titulo").textContent = subTitulo;
+        }
         resultados.innerHTML = tarjetas(lista);
       } catch (e) {
         resultados.innerHTML = "<p>No se pudo cargar la lista. Probá de nuevo.</p>";
@@ -116,10 +151,38 @@
 
     function buscar() {
       const texto = input.value.trim();
-      if (!texto) return;
+      const actor = inputActor.value.trim();
+      const idioma = selectIdioma.value;
+      const region = selectRegion.value;
+
+      if (!texto && !actor && !idioma && !region) return;
+
+      const params = new URLSearchParams();
+      if (texto) params.set("q", texto);
+      if (actor) params.set("actor", actor);
+      if (idioma) params.set("idioma", idioma);
+      if (region) params.set("region", region);
+
       marcar(".pestana", null);
       marcar(".chip", null);
-      mostrar("/api/buscar?q=" + encodeURIComponent(texto), `Resultados para "${texto}"`);
+
+      const partes = [];
+      if (texto) partes.push(`"${texto}"`);
+      if (actor) partes.push(`actor: ${actor}`);
+      if (idioma) partes.push(`idioma: ${idioma.toUpperCase()}`);
+      if (region) partes.push(`región: ${region}`);
+
+      mostrar(`/api/buscar?${params.toString()}`, `Resultados (${partes.join(" · ")})`);
+    }
+
+    function limpiarFiltros() {
+      input.value = "";
+      inputActor.value = "";
+      selectIdioma.value = "";
+      selectRegion.value = "";
+      marcar(".chip", null);
+      marcar(".pestana", document.querySelector('.pestana[data-tipo="populares"]'));
+      mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true);
     }
 
     async function cargarGeneros() {
@@ -127,7 +190,7 @@
       try {
         const datos = await cargarJson("/api/listas?tipo=generos");
         cont.innerHTML = (datos.genres || [])
-          .map(g => `<button class="chip" data-id="${g.id}">${esc(g.name)}</button>`)
+          .map(g => `<button class="chip" type="button" data-id="${esc(g.id)}">${esc(g.name)}</button>`)
           .join("");
       } catch (e) {}
     }
@@ -137,7 +200,7 @@
       try {
         const d = await cargarJson("/api/listas?tipo=hoy");
         document.getElementById("titulo-hoy").textContent =
-          `Un día como hoy · ${d.dia} de ${MESES[d.mes - 1]}`;
+          `Un día como hoy · ${esc(d.dia)} de ${esc(MESES[d.mes - 1] || "")}`;
         cont.innerHTML = d.results && d.results.length
           ? tarjetas(d.results)
           : "<p class='datos'>No hay películas destacadas estrenadas un día como hoy.</p>";
@@ -155,16 +218,16 @@
           return;
         }
         cont.innerHTML = lista.map(r => `
-          <a class="mini" href="detalle.html?id=${r.pelicula_id}">
+          <a class="mini" href="detalle.html?id=${encodeURIComponent(r.pelicula_id)}">
             ${r.poster_path
-              ? `<img src="https://image.tmdb.org/t/p/w154${r.poster_path}" alt="">`
+              ? `<img src="https://image.tmdb.org/t/p/w154${esc(r.poster_path)}" alt="">`
               : `<div class="mini-sin"></div>`}
             <div>
               <b>${esc(r.titulo)}</b>
-              <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
+              <span class="estrellas">${"★".repeat(Number(r.puntaje) || 0)}${"☆".repeat(5 - (Number(r.puntaje) || 0))}</span>
               ${r.es_demo ? '<span class="etiqueta">Ejemplo</span>' : ""}
               <p>${esc(r.comentario.length > 110 ? r.comentario.slice(0, 110) + "…" : r.comentario)}</p>
-              <small>${esc(r.autor)} · ${new Date(r.creado).toLocaleDateString("es-AR")}</small>
+              <small>${esc(r.autor)} · ${esc(new Date(r.creado).toLocaleDateString("es-AR"))}</small>
             </div>
           </a>
         `).join("");
@@ -177,7 +240,7 @@
       const cont = document.getElementById("filas-genero");
       const bloques = await Promise.all(FILAS_GENERO.map(async g => {
         try {
-          const d = await cargarJson("/api/listas?tipo=genero&genero=" + g.id);
+          const d = await cargarJson("/api/listas?tipo=genero&genero=" + encodeURIComponent(g.id));
           return `
             <h2 class="titulo">Populares de ${esc(g.nombre)}</h2>
             <div class="carril">${tarjetas((d.results || []).slice(0, 12))}</div>
@@ -203,11 +266,14 @@
       if (!c) return;
       marcar(".chip", c);
       marcar(".pestana", null);
-      mostrar("/api/listas?tipo=genero&genero=" + c.dataset.id, "Género: " + c.textContent);
+      mostrar("/api/listas?tipo=genero&genero=" + encodeURIComponent(c.dataset.id), "Género: " + c.textContent);
     });
 
     document.getElementById("boton").addEventListener("click", buscar);
+    document.getElementById("btn-filtrar").addEventListener("click", buscar);
+    document.getElementById("btn-limpiar").addEventListener("click", limpiarFiltros);
     input.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+    inputActor.addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
 
     mostrar(RUTAS.populares.url, RUTAS.populares.titulo, true);
     cargarGeneros();
