@@ -190,3 +190,7 @@ textarea { min-height: 90px; resize: vertical; }
 .bloque b { color: var(--texto); }
 .bloque a { color: var(--acento); }
 .bloque ul { margin: 0; padding-left: 20px; }
+
+.zona-usuario { display: flex; align-items: center; gap: 20px; }
+.nombre-usuario { color: var(--texto); }
+.login { max-width: 420px; margin: 24px auto; }

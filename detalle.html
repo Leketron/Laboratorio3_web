@@ -21,22 +21,18 @@
     <a class="volver" href="index.html">← Volver</a>
     <div id="pelicula">Cargando...</div>
 
-    <h2 class="titulo">Reseñas</h2>
     <form id="form-resena" class="formulario">
-      <div class="fila">
-        <input name="autor" placeholder="Tu nombre" maxlength="50" required>
-        <select name="puntaje">
-          <option value="5">5 ★★★★★</option>
-          <option value="4">4 ★★★★</option>
-          <option value="3">3 ★★★</option>
-          <option value="2">2 ★★</option>
-          <option value="1">1 ★</option>
-        </select>
-      </div>
-      <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
-      <button type="submit">Publicar reseña</button>
-      <p id="mensaje"></p>
-    </form>
+  <select name="puntaje">
+    <option value="5">5 ★★★★★</option>
+    <option value="4">4 ★★★★</option>
+    <option value="3">3 ★★★</option>
+    <option value="2">2 ★★</option>
+    <option value="1">1 ★</option>
+  </select>
+  <textarea name="comentario" placeholder="Escribí tu reseña..." maxlength="1000" required></textarea>
+  <button type="submit">Publicar reseña</button>
+  <p id="mensaje"></p>
+</form>
 
     <div id="lista-resenas"></div>
 
@@ -54,7 +50,7 @@
       }[c]));
     }
 
-    async function iniciarFavorito(p) {
+     async function iniciarFavorito(p) {
       const btn = document.getElementById("btn-fav");
       const usuario = usuarioId();
       if (!btn) return;
@@ -160,30 +156,36 @@
     }
 
     document.getElementById("form-resena").addEventListener("submit", async e => {
-      e.preventDefault();
-      const f = e.target;
-      const msg = document.getElementById("mensaje");
+  e.preventDefault();
+  const f = e.target;
+  const msg = document.getElementById("mensaje");
 
-      const resp = await fetch("/api/resenas", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pelicula_id: id,
-          autor: f.autor.value,
-          puntaje: f.puntaje.value,
-          comentario: f.comentario.value,
-          usuario: usuarioId()
-        })
-      });
+  const resp = await apiFetch("/api/resenas", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      pelicula_id: id,
+      puntaje: f.puntaje.value,
+      comentario: f.comentario.value
+    })
+  });
 
-      if (resp.ok) {
-        f.reset();
-        msg.textContent = "¡Reseña publicada!";
-        cargarResenas();
-      } else {
-        msg.textContent = "No se pudo guardar. Revisá los datos.";
-      }
-    });
+  if (resp.ok) {
+    f.reset();
+    msg.textContent = "¡Reseña publicada!";
+    cargarResenas();
+  } else if (resp.status === 401) {
+    msg.textContent = "Tu sesión venció. Volvé a ingresar.";
+  } else {
+    msg.textContent = "No se pudo guardar. Revisá los datos.";
+  }
+});
+
+// Sin sesión, el formulario se reemplaza por un aviso
+if (!sesion()) {
+  document.getElementById("form-resena").innerHTML =
+    `<p class="datos">Para escribir una reseña tenés que <a href="login.html?volver=${encodeURIComponent(location.pathname.slice(1) + location.search)}">iniciar sesión</a>.</p>`;
+}
 
     cargarPelicula();
     cargarResenas();

@@ -1,9 +1,10 @@
+const { usuarioDesdeToken } = require("./_auth");
+
 const BASE = `${process.env.SUPABASE_URL}/rest/v1/resenas`;
 const headers = {
   apikey: process.env.SUPABASE_SECRET_KEY,
   "Content-Type": "application/json",
 };
-const UUID = /^[0-9a-f-]{36}$/i;
 
 module.exports = async (req, res) => {
   try {
@@ -18,12 +19,14 @@ module.exports = async (req, res) => {
     }
 
     if (req.method === "POST") {
-      const { pelicula_id, autor, puntaje, comentario, usuario } = req.body || {};
+      const u = await usuarioDesdeToken(req);
+      if (!u) return res.status(401).json({ error: "Tenés que iniciar sesión" });
+
+      const { pelicula_id, puntaje, comentario } = req.body || {};
       const pid = Number(pelicula_id);
       const pun = Number(puntaje);
       if (
         !Number.isInteger(pid) || !Number.isInteger(pun) || pun < 1 || pun > 5 ||
-        typeof autor !== "string" || !autor.trim() || autor.length > 50 ||
         typeof comentario !== "string" || !comentario.trim() || comentario.length > 1000
       ) {
         return res.status(400).json({ error: "Datos inválidos" });
@@ -33,10 +36,10 @@ module.exports = async (req, res) => {
         headers: { ...headers, Prefer: "return=minimal" },
         body: JSON.stringify({
           pelicula_id: pid,
-          autor: autor.trim(),
+          autor: u.nombre,
           puntaje: pun,
           comentario: comentario.trim(),
-          usuario: UUID.test(usuario || "") ? usuario : null,
+          user_id: u.id,
         }),
       });
       if (!r.ok) return res.status(500).json({ error: "No se pudo guardar" });

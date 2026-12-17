@@ -31,28 +31,27 @@
     }
 
     async function cargar() {
-      const cont = document.getElementById("lista");
-      const usuario = usuarioId();
-      if (!usuario) {
-        cont.innerHTML = "<p class='datos'>Tu navegador bloquea el almacenamiento local, así que no se pueden mostrar tus reseñas.</p>";
-        return;
-      }
-      const resp = await fetch("/api/mis-resenas?usuario=" + usuario);
-      const lista = await resp.json();
+  const cont = document.getElementById("lista");
+  if (!sesion()) {
+    cont.innerHTML = "<p class='datos'>Iniciá sesión para ver tus reseñas. <a href='login.html?volver=mis-resenas.html'>Ingresar</a></p>";
+    return;
+  }
+  const resp = await apiFetch("/api/mis-resenas");
+  const lista = await resp.json();
 
-      if (!Array.isArray(lista) || lista.length === 0) {
-        cont.innerHTML = "<p class='datos'>Todavía no publicaste reseñas desde este navegador. Entrá a una película y escribí la primera.</p>";
-        return;
-      }
-      cont.innerHTML = lista.map(r => `
-        <div class="resena">
-          <h3><a href="detalle.html?id=${r.pelicula_id}">${esc(r.titulo)}</a></h3>
-          <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
-          <p>${esc(r.comentario)}</p>
-          <small>${esc(r.autor)} · ${new Date(r.creado).toLocaleDateString("es-AR")}</small>
-        </div>
-      `).join("");
-    }
+  if (!Array.isArray(lista) || lista.length === 0) {
+    cont.innerHTML = "<p class='datos'>Todavía no publicaste reseñas. Entrá a una película y escribí la primera.</p>";
+    return;
+  }
+  cont.innerHTML = lista.map(r => `
+    <div class="resena">
+      <h3><a href="detalle.html?id=${r.pelicula_id}">${esc(r.titulo)}</a></h3>
+      <span class="estrellas">${"★".repeat(r.puntaje)}${"☆".repeat(5 - r.puntaje)}</span>
+      <p>${esc(r.comentario)}</p>
+      <small>${esc(r.autor)} · ${new Date(r.creado).toLocaleDateString("es-AR")}</small>
+    </div>
+  `).join("");
+}
     cargar();
   </script>
 </body>
