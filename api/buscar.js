@@ -43,7 +43,7 @@ module.exports = async (req, res) => {
       return res.status(popResp.ok ? 200 : 502).json(popDatos);
     }
 
-    // Si hay texto de búsqueda (q), usamos /search/movie para no perder la película buscada
+    // Si hay texto de búsqueda (q), usamos /search/movie
     if (q) {
       const searchUrl =
         `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(apiKey)}` +
@@ -53,12 +53,35 @@ module.exports = async (req, res) => {
       const datos = await respuesta.json();
       let results = Array.isArray(datos.results) ? datos.results : [];
 
-      if (idioma) {
-        results = results.filter(m => String(m.original_language || "").toLowerCase() === idioma);
+      if (idioma && results.length > 0) {
+        const chequeadosIdioma = await Promise.all(
+          results.slice(0, 16).map(async m => {
+            if (String(m.original_language || "").toLowerCase() === idioma) {
+              return m;
+            }
+            try {
+              const detUrl =
+                `https://api.themoviedb.org/3/movie/${encodeURIComponent(m.id)}` +
+                `?api_key=${encodeURIComponent(apiKey)}&language=es-ES&append_to_response=translations,videos`;
+              const dResp = await fetch(detUrl);
+              if (!dResp.ok) return null;
+              const dJson = await dResp.json();
+              const trads = Array.isArray(dJson.translations?.translations) ? dJson.translations.translations : [];
+              const tieneTrad = trads.some(t => String(t.iso_639_1 || "").toLowerCase() === idioma);
+              const videos = Array.isArray(dJson.videos?.results) ? dJson.videos.results : [];
+              const tieneVideo = videos.some(v => String(v.iso_639_1 || "").toLowerCase() === idioma);
+              const tieneSinopsisLocal = idioma === "es" && Boolean(String(dJson.overview || "").trim());
+              return (tieneTrad || tieneVideo || tieneSinopsisLocal) ? m : null;
+            } catch (e) {
+              return null;
+            }
+          })
+        );
+        results = chequeadosIdioma.filter(Boolean);
       }
 
       if (actorId && results.length > 0) {
-        const chequeados = await Promise.all(
+        const chequeadosActor = await Promise.all(
           results.slice(0, 15).map(async m => {
             try {
               const cResp = await fetch(
@@ -73,7 +96,7 @@ module.exports = async (req, res) => {
             }
           })
         );
-        results = chequeados.filter(Boolean);
+        results = chequeadosActor.filter(Boolean);
       }
 
       return res.status(respuesta.ok ? 200 : 502).json({

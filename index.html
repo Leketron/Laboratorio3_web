@@ -27,10 +27,10 @@
       <select id="filtro-genero" aria-label="Género">
         <option value="">Género: Todos</option>
       </select>
-      <select id="filtro-idioma" aria-label="Idioma original">
-        <option value="">Idioma orig.: Todos</option>
-        <option value="en">Inglés (EN)</option>
+      <select id="filtro-idioma" aria-label="Idioma disponible">
+        <option value="">Idioma disp.: Todos</option>
         <option value="es">Español (ES)</option>
+        <option value="en">Inglés (EN)</option>
         <option value="ja">Japonés (JA)</option>
         <option value="ko">Coreano (KO)</option>
         <option value="fr">Francés (FR)</option>
@@ -184,7 +184,7 @@
         const nombreGen = selectGenero.options[selectGenero.selectedIndex]?.textContent || genero;
         partes.push(`género: ${nombreGen}`);
       }
-      if (idioma) partes.push(`idioma orig.: ${idioma.toUpperCase()}`);
+      if (idioma) partes.push(`idioma disp.: ${idioma.toUpperCase()}`);
       if (region) partes.push(`región: ${region}`);
 
       mostrar(`/api/buscar?${params.toString()}`, `Resultados (${partes.join(" · ")})`, false, true, genero);

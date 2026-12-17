@@ -261,7 +261,7 @@
               <p class="datos">
                 <b>Estreno:</b> ${esc(p.release_date || "Sin fecha")}<br>
                 <b>Género:</b> ${esc(generosTexto || "Sin género")}<br>
-                <b>Dirección:</b> ${esc(directores.length ? directores.join(", ") : "No informada")}<br>
+                <b>Dirigido por:</b> ${esc(directores.length ? directores.join(", ") : "No informada")}<br>
                 <b>Actores principales:</b> ${esc(actoresPrincipales.length ? actoresPrincipales.join(", ") : "No informados")}
               </p>
               <p><span class="puntaje">★ ${esc(Number(p.vote_average || 0).toFixed(1))}</span> <span class="datos">puntaje TMDB</span></p>
