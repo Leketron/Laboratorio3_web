@@ -10,7 +10,8 @@ function guardarSesion(s) {
 
 function cerrarSesion() {
   localStorage.removeItem(CLAVE_SESION);
-  location.href = "index.html";
+  sessionStorage.removeItem("dragonfilms_entrado");
+  location.href = "landing.html";
 }
 
 // Devuelve un token vigente (lo renueva si venció) o null

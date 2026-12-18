@@ -169,6 +169,25 @@
     </div>
   </footer>
 
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("catalogo") === "1") {
+        sessionStorage.setItem("dragonfilms_entrado", "1");
+      }
+      let haySesion = false;
+      try {
+        const raw = localStorage.getItem("dragonfilms_sesion");
+        const parsed = raw ? JSON.parse(raw) : null;
+        haySesion = Boolean(parsed && (parsed.access_token || parsed.user));
+      } catch (_) {}
+      const entroManual = sessionStorage.getItem("dragonfilms_entrado") === "1";
+      if (!haySesion && !entroManual) {
+        window.location.replace("landing.html");
+      }
+    })();
+  </script>
+
   <script src="app.js"></script>
 
   <script>
@@ -244,25 +263,25 @@
 
       resultados.querySelectorAll("a.tarjeta").forEach(a => {
         a.addEventListener("click", (e) => {
-  e.preventDefault();
-  const destino = a.href;
-  const payload = JSON.stringify({
-    pelicula_id: a.dataset.id,
-    titulo: a.dataset.titulo,
-    termino: terminoActual
-  });
+          e.preventDefault();
+          const destino = a.href;
+          const payload = JSON.stringify({
+            pelicula_id: a.dataset.id,
+            titulo: a.dataset.titulo,
+            termino: terminoActual
+          });
 
-  fetch("/api/click-busqueda", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: payload,
-    keepalive: true
-  })
-    .catch(() => {})
-    .finally(() => {
-      window.location.href = destino;
-    });
-});
+          fetch("/api/click-busqueda", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: payload,
+            keepalive: true
+          })
+            .catch(() => {})
+            .finally(() => {
+              window.location.href = destino;
+            });
+        });
       });
     }
 

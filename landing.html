@@ -246,9 +246,9 @@
 </head>
 <body>
   <header class="barra">
-    <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
+    <a href="landing.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
     <nav class="menu">
-      <a href="index.html" class="nav-link">Catálogo</a>
+      <a href="index.html?catalogo=1" class="nav-link">Catálogo</a>
       <a href="estadisticas.html" class="nav-link">Estadísticas</a>
       <a href="acerca.html" class="nav-link">Acerca de</a>
     </nav>
@@ -264,8 +264,8 @@
         y estadísticas en tiempo real sobre qué se busca y qué se mira.
       </p>
       <div class="hero-ctas">
-        <a href="index.html" class="btn-cta btn-cta-primario">Explorar catálogo</a>
-        <a href="estadisticas.html" class="btn-cta btn-cta-secundario">Ver estadísticas en vivo</a>
+        <a href="login.html?volver=index.html%3Fcatalogo%3D1" class="btn-cta btn-cta-primario">Ingresar al catálogo</a>
+        <a href="index.html?catalogo=1" class="btn-cta btn-cta-secundario">Explorar catálogo</a>
       </div>
     </section>
 
@@ -316,10 +316,11 @@
     <section class="cta-final">
       <h2>Probala ahora mismo</h2>
       <p>
-        Entrá al catálogo para buscar tu próxima película, guardarla en favoritos y sumar tu reseña a las estadísticas en vivo.
+        Iniciá sesión para guardar tus favoritos y publicar reseñas, o entrá directo al catálogo para explorar.
       </p>
       <div class="hero-ctas">
-        <a href="index.html" class="btn-cta btn-cta-primario">Ir a Dragonfilms</a>
+        <a href="login.html?volver=index.html%3Fcatalogo%3D1" class="btn-cta btn-cta-primario">Ingresar</a>
+        <a href="estadisticas.html" class="btn-cta btn-cta-secundario">Ver estadísticas en vivo</a>
       </div>
     </section>
   </main>
@@ -334,6 +335,7 @@
     </div>
   </footer>
 
+  <script src="app.js"></script>
   <script>
     fetch("/api/estadisticas")
       .then(r => r.ok ? r.json() : null)
