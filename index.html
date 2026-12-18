@@ -242,23 +242,26 @@
         input.value.trim() || inputActor.value.trim() || inputActorRapido.value.trim();
 
       resultados.querySelectorAll("a.tarjeta").forEach(a => {
-        a.addEventListener("click", () => {
-          const payload = JSON.stringify({
-            pelicula_id: a.dataset.id,
-            titulo: a.dataset.titulo,
-            termino: terminoActual
-          });
-          if (navigator.sendBeacon) {
-            navigator.sendBeacon("/api/click-busqueda", new Blob([payload], { type: "application/json" }));
-          } else {
-            fetch("/api/click-busqueda", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: payload,
-              keepalive: true
-            }).catch(() => {});
-          }
-        });
+        a.addEventListener("click", (e) => {
+  e.preventDefault();
+  const destino = a.href;
+  const payload = JSON.stringify({
+    pelicula_id: a.dataset.id,
+    titulo: a.dataset.titulo,
+    termino: terminoActual
+  });
+
+  fetch("/api/click-busqueda", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: payload,
+    keepalive: true
+  })
+    .catch(() => {})
+    .finally(() => {
+      window.location.href = destino;
+    });
+});
       });
     }
 
