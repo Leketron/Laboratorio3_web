@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dragonfilms — Descubrí, reseñá y seguí el pulso del cine</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .landing-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 20px 48px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background:
+        radial-gradient(circle at 85% 20%, rgba(225, 29, 72, 0.28) 0%, transparent 50%),
+        linear-gradient(135deg, #111118 0%, #09090d 100%);
+      padding: 64px 40px;
+      margin: 18px 0 40px;
+      text-align: center;
+    }
+
+    .hero-badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #fda4af;
+      background: rgba(225, 29, 72, 0.18);
+      border: 1px solid rgba(225, 29, 72, 0.4);
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 5vw, 3.3rem);
+      line-height: 1.12;
+      margin: 0 auto 16px;
+      max-width: 780px;
+      color: #f9fafb;
+    }
+
+    .hero h1 span {
+      color: #e11d48;
+    }
+
+    .hero p {
+      font-size: 1.12rem;
+      line-height: 1.6;
+      color: rgba(255, 255, 255, 0.82);
+      max-width: 680px;
+      margin: 0 auto 28px;
+    }
+
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn-cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 26px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-cta:hover {
+      transform: translateY(-2px);
+      opacity: 0.94;
+    }
+
+    .btn-cta-primario {
+      background: #e11d48;
+      color: #ffffff;
+    }
+
+    .btn-cta-secundario {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f9fafb;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    @media (max-width: 820px) {
+      .stats-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .hero {
+        padding: 44px 22px;
+      }
+    }
+
+    .stat-pill {
+      text-align: center;
+      padding: 22px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-top: 3px solid #e11d48;
+    }
+
+    .stat-num {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fda4af;
+      margin-bottom: 4px;
+    }
+
+    .stat-lbl {
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .seccion-titulo {
+      text-align: center;
+      font-size: 1.75rem;
+      margin: 0 0 10px;
+      color: #f9fafb;
+    }
+
+    .seccion-sub {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.72);
+      max-width: 640px;
+      margin: 0 auto 28px;
+      line-height: 1.5;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 48px;
+    }
+
+    @media (max-width: 880px) {
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .feat-card {
+      padding: 24px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .feat-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: rgba(225, 29, 72, 0.18);
+      color: #fda4af;
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+    }
+
+    .feat-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.12rem;
+      color: #f9fafb;
+    }
+
+    .feat-card p {
+      margin: 0;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.76);
+    }
+
+    .cta-final {
+      text-align: center;
+      padding: 40px 28px;
+      border-radius: 16px;
+      border: 1px solid rgba(225, 29, 72, 0.35);
+      background: linear-gradient(90deg, rgba(225, 29, 72, 0.16) 0%, rgba(255, 255, 255, 0.03) 100%);
+    }
+
+    .cta-final h2 {
+      margin: 0 0 10px;
+      font-size: 1.65rem;
+    }
+
+    .cta-final p {
+      margin: 0 auto 22px;
+      max-width: 560px;
+      color: rgba(255, 255, 255, 0.8);
+      line-height: 1.5;
+    }
+
+    .pie-pagina {
+      margin-top: 48px;
+      padding: 20px 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+    .pie-izq a { text-decoration: underline; }
+    .pie-tmdb {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 440px;
+    }
+    .pie-tmdb-badge {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      font-size: 0.78rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #90cea1 0%, #01b4e4 100%);
+      color: #032541;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
+    <nav class="menu">
+      <a href="index.html" class="nav-link">Catálogo</a>
+      <a href="estadisticas.html" class="nav-link">Estadísticas</a>
+      <a href="acerca.html" class="nav-link">Acerca de</a>
+    </nav>
+  </header>
+
+  <main class="landing-wrap">
+    <section class="hero">
+      <span class="hero-badge">Comunidad & Descubrimiento de Cine</span>
+      <h1>Tu lugar para descubrir, reseñar y medir <span>el cine que te gusta</span></h1>
+      <p>
+        Dragonfilms reúne en una sola plataforma el catálogo actualizado de TMDB,
+        búsquedas inteligentes por actor, idioma y país, reseñas de la comunidad
+        y estadísticas en tiempo real sobre qué se busca y qué se mira.
+      </p>
+      <div class="hero-ctas">
+        <a href="index.html" class="btn-cta btn-cta-primario">Explorar catálogo</a>
+        <a href="estadisticas.html" class="btn-cta btn-cta-secundario">Ver estadísticas en vivo</a>
+      </div>
+    </section>
+
+    <section class="stats-strip" aria-label="Indicadores de la plataforma">
+      <div class="stat-pill">
+        <div class="stat-num" id="kpi-resenas">181</div>
+        <div class="stat-lbl">Reseñas publicadas</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num" id="kpi-favoritos">30</div>
+        <div class="stat-lbl">Películas en favoritos</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num" id="kpi-busquedas">37</div>
+        <div class="stat-lbl">Búsquedas registradas</div>
+      </div>
+      <div class="stat-pill">
+        <div class="stat-num" id="kpi-clicks">40</div>
+        <div class="stat-lbl">Clicks en resultados</div>
+      </div>
+    </section>
+
+    <h2 class="seccion-titulo">¿Por qué elegir Dragonfilms?</h2>
+    <p class="seccion-sub">
+      Pensada para quienes buscan más que una lista genérica: control total sobre tus reseñas, filtros precisos y métricas reales de interés.
+    </p>
+
+    <section class="features-grid">
+      <article class="feat-card">
+        <div class="feat-icon">🔎</div>
+        <h3>Búsqueda avanzada real</h3>
+        <p>Filtrá películas por título, actor, género, idioma disponible y país/región de estreno o streaming en segundos.</p>
+      </article>
+
+      <article class="feat-card">
+        <div class="feat-icon">🎬</div>
+        <h3>Fichas completas sin vueltas</h3>
+        <p>Diseño en dos columnas con póster, dirección, reparto principal, disponibilidad por país y reseñas a la vista.</p>
+      </article>
+
+      <article class="feat-card">
+        <div class="feat-icon">📊</div>
+        <h3>Estadísticas en tiempo real</h3>
+        <p>Cuatro indicadores y cuatro gráficos interactivos que cruzan actividad real de usuarios (Supabase) con tendencias de TMDB.</p>
+      </article>
+    </section>
+
+    <section class="cta-final">
+      <h2>Probala ahora mismo</h2>
+      <p>
+        Entrá al catálogo para buscar tu próxima película, guardarla en favoritos y sumar tu reseña a las estadísticas en vivo.
+      </p>
+      <div class="hero-ctas">
+        <a href="index.html" class="btn-cta btn-cta-primario">Ir a Dragonfilms</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie-pagina">
+    <div class="pie-izq">
+      © 2026 · Luciano Lucas · Laboratorio 3 (UBP) · <a href="acerca.html">Acerca de</a>
+    </div>
+    <div class="pie-tmdb">
+      <span class="pie-tmdb-badge">TMDB</span>
+      <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+    </div>
+  </footer>
+
+  <script>
+    fetch("/api/estadisticas")
+      .then(r => r.ok ? r.json() : null)
+      .then(data => {
+        if (!data || !data.kpis) return;
+        document.getElementById("kpi-resenas").textContent = data.kpis.totalResenas ?? 181;
+        document.getElementById("kpi-favoritos").textContent = data.kpis.totalFavoritos ?? 30;
+        document.getElementById("kpi-busquedas").textContent = data.kpis.totalBusquedas ?? 37;
+        document.getElementById("kpi-clicks").textContent = data.kpis.totalClicks ?? 40;
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>
