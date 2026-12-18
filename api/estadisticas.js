@@ -1,15 +1,42 @@
+const cacheTitulos = new Map();
+
 async function fetchTabla(baseUrl, headers, tabla, colsPreferidas, colsFallback) {
   try {
-    const r1 = await fetch(`${baseUrl}/rest/v1/${tabla}?select=${colsPreferidas}&limit=500`, { headers });
+    const r1 = await fetch(`${baseUrl}/rest/v1/${tabla}?select=${colsPreferidas}&limit=1000`, { headers });
     if (r1.ok) return await r1.json();
   } catch (_) {}
 
   try {
-    const r2 = await fetch(`${baseUrl}/rest/v1/${tabla}?select=${colsFallback}&limit=500`, { headers });
+    const r2 = await fetch(`${baseUrl}/rest/v1/${tabla}?select=${colsFallback}&limit=1000`, { headers });
     if (r2.ok) return await r2.json();
   } catch (_) {}
 
   return [];
+}
+
+async function obtenerTituloTmdb(peliculaId, tmdbKey) {
+  const key = String(peliculaId || "").trim();
+  if (!key) return "Película";
+  if (cacheTitulos.has(key)) return cacheTitulos.get(key);
+  if (!tmdbKey) return `Película #${key}`;
+
+  try {
+    const resp = await fetch(
+      `https://api.themoviedb.org/3/movie/${encodeURIComponent(key)}?api_key=${encodeURIComponent(tmdbKey)}&language=es-AR`
+    );
+    if (resp.ok) {
+      const data = await resp.json();
+      const titulo = (data.title || data.original_title || "").trim();
+      if (titulo) {
+        cacheTitulos.set(key, titulo);
+        return titulo;
+      }
+    }
+  } catch (_) {}
+
+  const fallback = `Película #${key}`;
+  cacheTitulos.set(key, fallback);
+  return fallback;
 }
 
 export default async function handler(req, res) {
@@ -45,7 +72,7 @@ export default async function handler(req, res) {
     };
 
     [resenas, favoritos, busquedas] = await Promise.all([
-      fetchTabla(baseUrl, headers, "resenas", "pelicula_id,titulo,puntaje,creado", "pelicula_id,puntaje,creado"),
+      fetchTabla(baseUrl, headers, "resenas", "pelicula_id,puntaje,creado", "pelicula_id,creado"),
       fetchTabla(baseUrl, headers, "favoritos", "pelicula_id,titulo,creado", "pelicula_id,creado"),
       fetchTabla(
         baseUrl,
@@ -114,18 +141,22 @@ export default async function handler(req, res) {
       (b.titulo_pelicula && String(b.titulo_pelicula).trim()) ||
       (b.termino && String(b.termino).trim()) ||
       (b.actor && `Actor: ${String(b.actor).trim()}`) ||
-      "Búsqueda";
+      (b.pelicula_id ? `Película #${b.pelicula_id}` : "Búsqueda");
     mapaBusquedas.set(etiqueta, (mapaBusquedas.get(etiqueta) || 0) + 1 + clicksNum);
   }
   const topBusquedasArr = [...mapaBusquedas.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
-  // 4) Películas más reseñadas
-  const mapaResenas = new Map();
+  // 4) Películas más reseñadas -> resolver nombres reales en TMDB
+  const mapaResenasId = new Map();
   for (const r of (Array.isArray(resenas) ? resenas : [])) {
-    const etiqueta = (r.titulo && String(r.titulo).trim()) || `Película #${r.pelicula_id}`;
-    mapaResenas.set(etiqueta, (mapaResenas.get(etiqueta) || 0) + 1);
+    const pid = String(r.pelicula_id || "").trim();
+    if (!pid) continue;
+    mapaResenasId.set(pid, (mapaResenasId.get(pid) || 0) + 1);
   }
-  const topResenasArr = [...mapaResenas.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const topResenasIds = [...mapaResenasId.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const topResenasArr = await Promise.all(
+    topResenasIds.map(async ([pid, cant]) => [await obtenerTituloTmdb(pid, tmdbKey), cant])
+  );
 
   return res.status(200).json({
     supabaseConectado,
