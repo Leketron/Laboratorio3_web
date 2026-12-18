@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Estadísticas - Dragonfilms</title>
+  <link rel="icon" href="favicon.png" type="image/png">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .kpis-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin: 18px 0 24px;
+    }
+    .kpi-card {
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .kpi-valor {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+    .chart-box {
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .chart-box h3 {
+      margin-top: 0;
+      font-size: 1rem;
+    }
+    .origen-tag {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(225, 29, 72, 0.22);
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <a href="index.html" class="logo"><img src="logo-dragon.png" alt="">DRAGONFILMS</a>
+    <nav class="menu">
+      <a href="index.html" class="nav-link">Inicio</a>
+      <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
+      <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+      <a href="estadisticas.html" class="nav-link activa">Estadísticas</a>
+      <a href="acerca.html" class="nav-link">Acerca de</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1 class="titulo">Estadísticas en tiempo real</h1>
+    <p class="datos" id="subtitulo-stats">Cargando métricas actualizadas...</p>
+
+    <div class="kpis-grid">
+      <div class="kpi-card"><div>Reseñas en DB</div><div class="kpi-valor" id="kpi-resenas">—</div></div>
+      <div class="kpi-card"><div>Películas en favoritos</div><div class="kpi-valor" id="kpi-favoritos">—</div></div>
+      <div class="kpi-card"><div>Búsquedas registradas</div><div class="kpi-valor" id="kpi-busquedas">—</div></div>
+      <div class="kpi-card"><div>Clicks en búsquedas</div><div class="kpi-valor" id="kpi-clicks">—</div></div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-box">
+        <span class="origen-tag">TMDB · Actualizado en vivo</span>
+        <h3>Top 5 géneros más populares (cantidad de películas)</h3>
+        <canvas id="chartGeneros"></canvas>
+      </div>
+
+      <div class="chart-box">
+        <span class="origen-tag">Supabase · Favoritos</span>
+        <h3>Películas más guardadas en favoritos</h3>
+        <canvas id="chartFavoritos"></canvas>
+      </div>
+
+      <div class="chart-box">
+        <span class="origen-tag">Supabase · Búsquedas y clicks</span>
+        <h3>Películas / búsquedas más populares (búsquedas + clicks)</h3>
+        <canvas id="chartBusquedas"></canvas>
+      </div>
+
+      <div class="chart-box">
+        <span class="origen-tag">Supabase · Reseñas</span>
+        <h3>Películas más reseñadas</h3>
+        <canvas id="chartResenas"></canvas>
+      </div>
+    </div>
+  </main>
+
+  <footer class="pie-pagina">
+    <div class="pie-izq">
+      © 2026 · Luciano Lucas · Laboratorio 3 (UBP) · <a href="acerca.html">Acerca de</a>
+    </div>
+    <div class="pie-tmdb">
+      <span class="pie-tmdb-badge">TMDB</span>
+      <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    const charts = {};
+
+    function dibujarGrafico(id, tipo, labels, values, labelSerie) {
+      const canvas = document.getElementById(id);
+      if (!canvas || typeof Chart === "undefined") return;
+      if (charts[id]) charts[id].destroy();
+
+      const safeLabels = labels.length ? labels : ["Sin datos todavía"];
+      const safeValues = values.length ? values : [0];
+
+      charts[id] = new Chart(canvas, {
+        type: tipo,
+        data: {
+          labels: safeLabels,
+          datasets: [{
+            label: labelSerie,
+            data: safeValues,
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: { display: tipo === "pie" || tipo === "doughnut" }
+          },
+          scales: (tipo === "pie" || tipo === "doughnut") ? {} : {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      });
+    }
+
+    async function cargarTodo() {
+      try {
+        const resp = await fetch("/api/estadisticas");
+        const data = await resp.json();
+
+        const analizadas = data.graficos?.topGeneros?.totalPeliculasAnalizadas ?? 0;
+        document.getElementById("subtitulo-stats").textContent =
+          `Actualizado en tiempo real desde Supabase y TMDB (${analizadas} películas populares analizadas para géneros).`;
+
+        document.getElementById("kpi-resenas").textContent = data.kpis?.totalResenas ?? 0;
+        document.getElementById("kpi-favoritos").textContent = data.kpis?.totalFavoritos ?? 0;
+        document.getElementById("kpi-busquedas").textContent = data.kpis?.totalBusquedas ?? 0;
+        document.getElementById("kpi-clicks").textContent = data.kpis?.totalClicks ?? 0;
+
+        dibujarGrafico(
+          "chartGeneros",
+          "pie",
+          data.graficos?.topGeneros?.labels || [],
+          data.graficos?.topGeneros?.values || [],
+          "Cantidad de películas"
+        );
+
+        dibujarGrafico(
+          "chartFavoritos",
+          "bar",
+          data.graficos?.topFavoritos?.labels || [],
+          data.graficos?.topFavoritos?.values || [],
+          "Veces en favoritos"
+        );
+
+        dibujarGrafico(
+          "chartBusquedas",
+          "bar",
+          data.graficos?.topBusquedas?.labels || [],
+          data.graficos?.topBusquedas?.values || [],
+          "Actividad (búsquedas + clicks)"
+        );
+
+        dibujarGrafico(
+          "chartResenas",
+          "bar",
+          data.graficos?.topResenas?.labels || [],
+          data.graficos?.topResenas?.values || [],
+          "Cantidad de reseñas"
+        );
+      } catch (e) {
+        document.getElementById("subtitulo-stats").textContent = "No se pudieron cargar las estadísticas.";
+      }
+    }
+
+    cargarTodo();
+  </script>
+</body>
+</html>

@@ -1,3 +1,29 @@
+async function registrarBusqueda({ q, actor, idioma, region }) {
+  const sbUrl = process.env.SUPABASE_URL;
+  const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  if (!sbUrl || !sbKey) return;
+  if (!q && !actor && !idioma && !region) return;
+
+  try {
+    await fetch(`${sbUrl}/rest/v1/busquedas`, {
+      method: "POST",
+      headers: {
+        apikey: sbKey,
+        Authorization: `Bearer ${sbKey}`,
+        "Content-Type": "application/json",
+        Prefer: "return=minimal"
+      },
+      body: JSON.stringify({
+        termino: q || null,
+        actor: actor || null,
+        idioma: idioma || null,
+        region: region || null,
+        clicks: 0
+      })
+    });
+  } catch (_) {}
+}
+
 module.exports = async (req, res) => {
   try {
     const apiKey = process.env.TMDB_API_KEY;
@@ -28,6 +54,7 @@ module.exports = async (req, res) => {
           actorId = String(primeraPersona.id);
           actorNombre = primeraPersona.name || actor;
         } else {
+          await registrarBusqueda({ q, actor, idioma, region });
           return res.status(200).json({ results: [], actor_resuelto: null });
         }
       }
@@ -99,6 +126,8 @@ module.exports = async (req, res) => {
         results = chequeadosActor.filter(Boolean);
       }
 
+      await registrarBusqueda({ q, actor: actorNombre || actor, idioma, region });
+
       return res.status(respuesta.ok ? 200 : 502).json({
         ...datos,
         results,
@@ -116,6 +145,8 @@ module.exports = async (req, res) => {
 
     const respuesta = await fetch(discoverUrl);
     const datos = await respuesta.json();
+
+    await registrarBusqueda({ q, actor: actorNombre || actor, idioma, region });
 
     return res.status(respuesta.ok ? 200 : 502).json({
       ...datos,

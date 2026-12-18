@@ -222,6 +222,7 @@
     }
 
     function tarjetas(lista) {
+      `<a class="tarjeta" href="detalle.html?id=${encodeURIComponent(p.id)}" data-id="${esc(p.id)}" data-titulo="${esc(p.title)}">`
       if (!Array.isArray(lista) || !lista.length) return "<p>No se encontraron películas.</p>";
       return lista.map(p => `
         <a class="tarjeta" href="detalle.html?id=${encodeURIComponent(p.id)}">
@@ -261,6 +262,30 @@
       } catch (e) {
         resultados.innerHTML = "<p>No se pudo cargar la lista. Probá de nuevo.</p>";
       }
+      if (esBusqueda) {
+  const terminoActual = input.value.trim() || inputActor.value.trim() || inputActorRapido.value.trim();
+  resultados.querySelectorAll("a.tarjeta").forEach(a => {
+    a.addEventListener("click", () => {
+      navigator.sendBeacon?.(
+        "/api/click-busqueda",
+        new Blob([JSON.stringify({
+          pelicula_id: a.dataset.id,
+          titulo: a.dataset.titulo,
+          termino: terminoActual
+        })], { type: "application/json" })
+      ) || fetch("/api/click-busqueda", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          pelicula_id: a.dataset.id,
+          titulo: a.dataset.titulo,
+          termino: terminoActual
+        }),
+        keepalive: true
+      }).catch(() => {});
+    });
+  });
+}
     }
 
     function marcar(selector, elemento) {
