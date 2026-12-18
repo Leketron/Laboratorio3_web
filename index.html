@@ -85,6 +85,7 @@
     <nav class="menu">
       <a href="favoritos.html" class="nav-link">♥ Favoritos</a>
       <a href="mis-resenas.html" class="nav-link">Mis reseñas</a>
+      <a href="estadisticas.html" class="nav-link">Estadísticas</a>
       <a href="acerca.html" class="nav-link">Acerca de</a>
     </nav>
   </header>
@@ -215,17 +216,13 @@
     async function cargarJson(url) {
       const resp = await fetch(url);
       const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data?.error || data?.status_message || `HTTP ${resp.status}`);
-      }
       return data;
     }
 
     function tarjetas(lista) {
-      `<a class="tarjeta" href="detalle.html?id=${encodeURIComponent(p.id)}" data-id="${esc(p.id)}" data-titulo="${esc(p.title)}">`
       if (!Array.isArray(lista) || !lista.length) return "<p>No se encontraron películas.</p>";
       return lista.map(p => `
-        <a class="tarjeta" href="detalle.html?id=${encodeURIComponent(p.id)}">
+        <a class="tarjeta" href="detalle.html?id=${encodeURIComponent(p.id)}" data-id="${esc(p.id)}" data-titulo="${esc(p.title)}">
           ${p.poster_path
             ? `<img src="https://image.tmdb.org/t/p/w342${esc(p.poster_path)}" alt="${esc(p.title)}">`
             : `<div class="sin-poster">Sin póster</div>`}
@@ -239,6 +236,32 @@
       `).join("");
     }
 
+    function engancharClicksBusqueda(esBusqueda) {
+      if (!esBusqueda) return;
+      const terminoActual =
+        input.value.trim() || inputActor.value.trim() || inputActorRapido.value.trim();
+
+      resultados.querySelectorAll("a.tarjeta").forEach(a => {
+        a.addEventListener("click", () => {
+          const payload = JSON.stringify({
+            pelicula_id: a.dataset.id,
+            titulo: a.dataset.titulo,
+            termino: terminoActual
+          });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon("/api/click-busqueda", new Blob([payload], { type: "application/json" }));
+          } else {
+            fetch("/api/click-busqueda", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: payload,
+              keepalive: true
+            }).catch(() => {});
+          }
+        });
+      });
+    }
+
     async function mostrar(url, titulo, inicio = false, esBusqueda = false, generoFiltro = "") {
       document.getElementById("titulo").textContent = titulo;
       bienvenida.style.display = inicio ? "block" : "none";
@@ -248,44 +271,21 @@
       resultados.innerHTML = "<p>Cargando...</p>";
       try {
         const datos = await cargarJson(url);
-        let lista = Array.isArray(datos) ? datos : (datos.results || []);
+        let lista = Array.isArray(datos) ? datos : (datos?.results || []);
         if (generoFiltro) {
           const gNum = Number(generoFiltro);
           lista = lista.filter(p => Array.isArray(p.genre_ids) && p.genre_ids.includes(gNum));
         }
         if (inicio) lista = lista.slice(0, 12);
 
-        if (datos.actor_resuelto && datos.actor_resuelto.nombre) {
+        if (datos?.actor_resuelto && datos.actor_resuelto.nombre) {
           document.getElementById("titulo").textContent = `${titulo} · Actor: ${datos.actor_resuelto.nombre}`;
         }
         resultados.innerHTML = tarjetas(lista);
+        engancharClicksBusqueda(esBusqueda);
       } catch (e) {
         resultados.innerHTML = "<p>No se pudo cargar la lista. Probá de nuevo.</p>";
       }
-      if (esBusqueda) {
-  const terminoActual = input.value.trim() || inputActor.value.trim() || inputActorRapido.value.trim();
-  resultados.querySelectorAll("a.tarjeta").forEach(a => {
-    a.addEventListener("click", () => {
-      navigator.sendBeacon?.(
-        "/api/click-busqueda",
-        new Blob([JSON.stringify({
-          pelicula_id: a.dataset.id,
-          titulo: a.dataset.titulo,
-          termino: terminoActual
-        })], { type: "application/json" })
-      ) || fetch("/api/click-busqueda", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          pelicula_id: a.dataset.id,
-          titulo: a.dataset.titulo,
-          termino: terminoActual
-        }),
-        keepalive: true
-      }).catch(() => {});
-    });
-  });
-}
     }
 
     function marcar(selector, elemento) {
@@ -355,7 +355,7 @@
       const cont = document.getElementById("generos");
       try {
         const datos = await cargarJson("/api/listas?tipo=generos");
-        const generos = Array.isArray(datos.genres) ? datos.genres : [];
+        const generos = Array.isArray(datos?.genres) ? datos.genres : [];
         cont.innerHTML = generos
           .map(g => `<button class="chip" type="button" data-id="${esc(g.id)}">${esc(g.name)}</button>`)
           .join("");
@@ -369,9 +369,12 @@
       const cont = document.getElementById("hoy");
       try {
         const d = await cargarJson("/api/listas?tipo=hoy");
+        const ahora = new Date();
+        const dia = d?.dia || ahora.getDate();
+        const mes = d?.mes || (ahora.getMonth() + 1);
         document.getElementById("titulo-hoy").textContent =
-          `Un día como hoy · ${esc(d.dia || "")} de ${esc(MESES[(d.mes || 1) - 1] || "")}`;
-        cont.innerHTML = Array.isArray(d.results) && d.results.length
+          `Un día como hoy · ${esc(dia)} de ${esc(MESES[mes - 1] || "")}`;
+        cont.innerHTML = Array.isArray(d?.results) && d.results.length
           ? tarjetas(d.results)
           : "<p class='datos'>No hay películas destacadas estrenadas un día como hoy.</p>";
       } catch (e) {
@@ -413,7 +416,7 @@
           const d = await cargarJson("/api/listas?tipo=genero&genero=" + encodeURIComponent(g.id));
           return `
             <h2 class="titulo">Populares de ${esc(g.nombre)}</h2>
-            <div class="carril">${tarjetas((d.results || []).slice(0, 12))}</div>
+            <div class="carril">${tarjetas((d?.results || []).slice(0, 12))}</div>
           `;
         } catch (e) {
           return "";
