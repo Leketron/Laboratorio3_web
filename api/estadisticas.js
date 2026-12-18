@@ -61,6 +61,7 @@ export default async function handler(req, res) {
   let favoritos = [];
   let busquedas = [];
   let supabaseConectado = false;
+  let debugBusquedas = null;
 
   if (supabaseUrl && supabaseKey) {
     supabaseConectado = true;
@@ -82,6 +83,13 @@ export default async function handler(req, res) {
         "termino,actor,clicks,creado"
       )
     ]);
+
+    try {
+      const rTest = await fetch(`${baseUrl}/rest/v1/busquedas?select=id,clicks&limit=5`, { headers });
+      debugBusquedas = { status: rTest.status, body: await rTest.text() };
+    } catch (e) {
+      debugBusquedas = { error: String(e) };
+    }
   }
 
   // 1) Top 5 géneros más populares desde TMDB (40 películas populares)
@@ -160,6 +168,7 @@ export default async function handler(req, res) {
 
   return res.status(200).json({
     supabaseConectado,
+    debugBusquedas,
     kpis: {
       totalResenas: Array.isArray(resenas) ? resenas.length : 0,
       totalFavoritos: Array.isArray(favoritos) ? favoritos.length : 0,
