@@ -1,6 +1,12 @@
 async function registrarBusqueda({ q, actor, idioma, region }) {
-  const sbUrl = process.env.SUPABASE_URL;
-  const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+  const sbUrl = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
+  const sbKey =
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_PUBLISHABLE_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
   if (!sbUrl || !sbKey) return;
   if (!q && !actor && !idioma && !region) return;
 
@@ -55,12 +61,12 @@ module.exports = async (req, res) => {
           actorNombre = primeraPersona.name || actor;
         } else {
           await registrarBusqueda({ q, actor, idioma, region });
+          res.setHeader("Cache-Control", "no-store");
           return res.status(200).json({ results: [], actor_resuelto: null });
         }
       }
     }
 
-    // Sin texto ni filtros -> populares
     if (!q && !idioma && !region && !actorId) {
       const popUrl =
         `https://api.themoviedb.org/3/movie/popular?api_key=${encodeURIComponent(apiKey)}` +
@@ -70,7 +76,6 @@ module.exports = async (req, res) => {
       return res.status(popResp.ok ? 200 : 502).json(popDatos);
     }
 
-    // Si hay texto de búsqueda (q), usamos /search/movie
     if (q) {
       const searchUrl =
         `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(apiKey)}` +
@@ -83,9 +88,7 @@ module.exports = async (req, res) => {
       if (idioma && results.length > 0) {
         const chequeadosIdioma = await Promise.all(
           results.slice(0, 16).map(async m => {
-            if (String(m.original_language || "").toLowerCase() === idioma) {
-              return m;
-            }
+            if (String(m.original_language || "").toLowerCase() === idioma) return m;
             try {
               const detUrl =
                 `https://api.themoviedb.org/3/movie/${encodeURIComponent(m.id)}` +
@@ -116,8 +119,7 @@ module.exports = async (req, res) => {
               );
               if (!cResp.ok) return null;
               const cData = await cResp.json();
-              const estaElActor = (cData.cast || []).some(a => String(a.id) === actorId);
-              return estaElActor ? m : null;
+              return (cData.cast || []).some(a => String(a.id) === actorId) ? m : null;
             } catch (e) {
               return null;
             }
@@ -135,7 +137,6 @@ module.exports = async (req, res) => {
       });
     }
 
-    // Sin texto q, solo filtros de catálogo -> /discover/movie
     const discoverUrl =
       `https://api.themoviedb.org/3/discover/movie?api_key=${encodeURIComponent(apiKey)}` +
       `&language=es-ES&sort_by=popularity.desc` +
